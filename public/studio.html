@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fashmeet Studio · Pro shoots at student prices</title>
+<meta name="description" content="Pro fashion photos from ₹249. Solo, twin and Style Circle shoots.">
+<meta name="theme-color" content="#120A1C">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/style.css">
+<style>
+  .fan { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 24px; perspective: 1400px; align-items: center; }
+  .pkg { display: flex; flex-direction: column; background: var(--ink); border-radius: 28px; overflow: hidden; border: 2px solid var(--line); transition: transform .5s cubic-bezier(.2,.8,.2,1), box-shadow .5s; box-shadow: 0 30px 60px rgba(0,0,0,.45); }
+  .pkg:hover, .pkg:focus-within { transform: translateZ(50px) rotateY(0) !important; }
+  .pkg .photo { position: relative; height: 280px; }
+  .pkg .photo img { width: 100%; height: 100%; object-fit: cover; object-position: center 25%; display: block; }
+  .price { font-size: 44px; line-height: 1; font-weight: 800; letter-spacing: -.04em; }
+  @media (max-width: 760px) { .pkg { transform: none !important; } }
+</style>
+</head>
+<body>
+<header id="nav"></header>
+<main style="background: var(--ink-2); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line)">
+  <section class="wrap stack" style="gap: 32px; padding-top: 70px; padding-bottom: 100px">
+    <div class="between">
+      <div class="stack" style="gap: 12px">
+        <div class="eyebrow c-gold">Fashmeet Studio</div>
+        <h1 class="h2">Your fit deserves a <span class="serif c-gold">real shoot.</span></h1>
+      </div>
+      <p class="lead" style="max-width: 420px">Book one of our photographers and post fits that look like the magazine. Studio shots get a gold “Shot by Fashmeet Studio” badge on the Fit Wall.</p>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:14px 28px;align-items:center;padding:18px 22px;border-radius:22px;border:1px dashed var(--gold)">
+      <div style="font-size:15px;color:var(--muted)">A pro fashion shoot usually costs</div>
+      <div style="font-size:22px;font-weight:800;color:var(--faint)">up to ₹10,000</div>
+      <div style="font-size:15px;color:var(--muted)">Fashmeet Studio, made for students, starts at</div>
+      <div style="font-size:34px;font-weight:800;color:var(--gold);letter-spacing:-.03em">₹249</div>
+    </div>
+    <div class="fan" id="pkgs"></div>
+    <div id="booking"></div>
+    <div id="mine"></div>
+  </section>
+</main>
+<footer class="wrap" style="padding-top: 40px; padding-bottom: 60px">
+  <p class="small">Shoots happen in public spots, our studio, or at a Style Circle, with a vetted Fashmeet photographer. You approve every photo before it's posted. Payment by UPI once your booking is confirmed.</p>
+</footer>
+<script type="module" src="assets/js/studio.js"></script>
+</body>
+</html>

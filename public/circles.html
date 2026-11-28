@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Style Circles · Fashmeet</title>
+<meta name="description" content="Hosted fashion meetups in public places. RSVP, dress to the theme, meet your tribe.">
+<meta name="theme-color" content="#120A1C">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/style.css">
+<style>
+  .ev { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); background: var(--ink-2); border: 2px solid var(--line); border-radius: 28px; overflow: hidden; scroll-margin-top: 20px; }
+  .ev > img { width: 100%; height: 100%; min-height: 260px; object-fit: cover; object-position: center 30%; }
+  .ev.target { border-color: var(--lime); box-shadow: 0 0 50px rgba(200,245,58,.25); }
+  @media (max-width: 760px) { .ev { grid-template-columns: 1fr; } .ev > img { height: 220px; min-height: 0; } }
+</style>
+</head>
+<body>
+<header id="nav"></header>
+<main class="wrap stack" style="gap: 28px; padding-bottom: 80px">
+  <div class="between" style="padding-top: 16px">
+    <h1 class="h2">Style <span class="serif c-pink">Circles</span></h1>
+    <p class="lead" style="max-width:440px">Hosted meetups, always in public places, always in groups. Dress to the theme and the first conversation starts itself.</p>
+  </div>
+  <div id="list" class="stack" style="gap: 20px"></div>
+  <div class="card pad stack" style="gap:10px">
+    <div class="h3" style="font-size:22px">How we keep Circles safe</div>
+    <div style="display:flex;flex-wrap:wrap;gap:10px">
+      <span class="chip" style="cursor:default;color:var(--teal)">Public venues only</span><span class="chip" style="cursor:default;color:var(--teal)">Verified 18+ members</span><span class="chip" style="cursor:default;color:var(--teal)">Hosts on site</span><span class="chip" style="cursor:default;color:var(--teal)">Share your plans with a friend</span><span class="chip" style="cursor:default;color:var(--teal)">Report anything, anytime</span>
+    </div>
+  </div>
+</main>
+<div class="modal hidden" id="rulesModal" role="dialog" aria-modal="true" aria-label="Before you RSVP"></div>
+<script type="module" src="assets/js/circles.js"></script>
+</body>
+</html>

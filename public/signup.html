@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Join Fashmeet</title>
+<meta name="description" content="Sign up free. Find your style tribe and meet them at real Style Circles.">
+<meta name="theme-color" content="#120A1C">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/style.css">
+<style>
+  .auth { max-width: 440px; margin: 0 auto; padding: 0 18px 48px; display: flex; flex-direction: column; gap: 16px; }
+  .ring-box { position: relative; height: 230px; perspective: 800px; flex-shrink: 0; transition: height .6s cubic-bezier(.2,.8,.2,1); }
+  .ring-box.small { height: 120px; }
+  .ring-box .spin { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform-style: preserve-3d; will-change: transform; animation: spin 18s linear infinite; }
+  .ring-box img { max-width: none; position: absolute; width: 96px; height: 132px; margin: -66px 0 0 -48px; object-fit: cover; object-position: center 22%; border-radius: 16px; border: 2px solid; transition: all .6s; }
+  .ring-box.small img { width: 56px; height: 76px; margin: -38px 0 0 -28px; border-radius: 10px; }
+  .step { display: flex; flex-direction: column; gap: 14px; animation: stepIn .55s cubic-bezier(.2,.8,.2,1) both; }
+  .bars { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .bars span { height: 6px; border-radius: 999px; background: var(--line); transition: background .4s; }
+  .bars span.on { background: var(--lime); }
+  .rule { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 1.45; padding: 10px 12px; border-radius: 14px; background: var(--ink-2); }
+</style>
+</head>
+<body>
+<header id="nav"></header>
+<main class="auth">
+  <div class="ring-box" id="ringBox" aria-hidden="true"><div class="spin" id="ringSpin"></div></div>
+  <div id="bars" class="bars hidden"><span></span><span></span><span></span></div>
+  <div id="view"></div>
+</main>
+<script type="module" src="assets/js/signup.js"></script>
+</body>
+</html>

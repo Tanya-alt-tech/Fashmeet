@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tribe rooms · Fashmeet</title>
+<meta name="theme-color" content="#120A1C">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/style.css">
+<style>
+  .chat { display: flex; flex-direction: column; height: calc(100dvh - 92px); max-width: 860px; margin: 0 auto; padding: 0 18px 14px; }
+  .rooms { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 12px; flex-shrink: 0; }
+  .msgs { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 12px 4px; }
+  .msg { display: flex; gap: 10px; align-items: flex-end; max-width: 86%; animation: rise .3s ease-out both; }
+  .msg.me { align-self: flex-end; flex-direction: row-reverse; }
+  .bubble { padding: 10px 14px; border-radius: 18px; background: #2A1840; font-size: 15px; line-height: 1.4; word-wrap: break-word; overflow-wrap: anywhere; }
+  .msg.me .bubble { background: var(--lime); color: var(--ink); border-bottom-right-radius: 6px; }
+  .msg:not(.me) .bubble { border-bottom-left-radius: 6px; }
+  .who { font-size: 12px; font-weight: 600; margin: 0 0 3px 4px; }
+  .meta { font-size: 11px; color: var(--faint); margin-top: 3px; display: flex; gap: 8px; }
+  .meta button { background: none; border: none; color: var(--faint); cursor: pointer; font-size: 11px; padding: 4px 2px; text-decoration: underline; }
+  .composer { display: flex; gap: 8px; padding-top: 10px; border-top: 1px solid var(--line); flex-shrink: 0; }
+</style>
+</head>
+<body>
+<header id="nav"></header>
+<main class="chat">
+  <div class="rooms" id="rooms" role="tablist" aria-label="Tribe rooms"></div>
+  <div class="card" id="pin" style="padding:10px 14px;font-size:13px;color:var(--muted);flex-shrink:0">Group room for your tribe. Plans to meet happen at hosted Style Circles, in public places.</div>
+  <div class="msgs" id="msgs" aria-live="polite"></div>
+  <form class="composer" id="send">
+    <label style="flex:1;display:flex"><span class="sr-only">Message</span><input class="input" id="body" maxlength="500" autocomplete="off" placeholder="Talk fits, or anything…" style="border-radius:999px"></label>
+    <button class="icon-btn" type="submit" aria-label="Send" style="background:var(--lime);color:var(--ink);border:none;width:48px;height:48px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M4 12l16-8-6 16-2-7z"/></svg></button>
+  </form>
+</main>
+<script type="module" src="assets/js/rooms.js"></script>
+</body>
+</html>
