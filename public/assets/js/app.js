@@ -1,5 +1,6 @@
 import { EXAMPLE_FITS, EXAMPLE_TWINS, EXAMPLE_TARGET, fitSrc, istWeek, img, sb, TRIBES, tribe, REACTIONS, KIND_LABELS, $, esc, reducedMotion, renderNav, requireMember, toast, friendlyError, fmtDate, publicUrl, avatarSrc, similarity, processImage, uploadPhoto, piecesHtml, report } from './core.js';
 import { HOME_CAMPUS } from './config.js';
+import { mountGalaxy } from './galaxy.js';
 
 let me;
 
@@ -11,6 +12,7 @@ async function start() {
   loadWall();
   nextCircle();
   competeTeaser();
+  mountGalaxy(me);
   $('#roomChips').innerHTML = TRIBES.map((t) => `<a class="chip" style="color:${t.color};text-decoration:none" href="rooms.html?room=${t.id}">${t.name}</a>`).join('');
   $('#postBtn').onclick = openPost;
 }
