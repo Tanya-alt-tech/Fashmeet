@@ -2,8 +2,8 @@
 // Pages, code and styles: always try the network first so updates show straight away.
 // Photos in assets/img: served from the phone's cache after the first visit.
 // Supabase and anything else from another site is never touched.
-const CACHE = 'fashmeet-v1';
-const SHELL = ['./', './index.html', './app.html', './offline.html', './assets/css/style.css', './assets/js/core.js', './assets/js/config.js', './assets/img/icon-192.png', './assets/img/favicon.svg'];
+const CACHE = 'fashmeet-v2';
+const SHELL = ['./', './index.html', './app.html', './offline.html', './assets/css/style.css', './assets/js/core.js', './assets/js/config.js', './assets/js/vendor/supabase.js', './assets/img/icon-192.png', './assets/img/favicon.svg'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
