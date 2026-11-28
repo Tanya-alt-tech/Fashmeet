@@ -173,6 +173,44 @@ export async function report(type, id) {
 
 // ---------- navigation ----------
 const ICON_MENU = 'M4 7h16M4 12h16M4 17h16', ICON_X = 'M6 6l12 12M18 6L6 18';
+// ---------- install as an app (home screen) ----------
+let installEvt = null;
+const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; document.querySelectorAll('[data-install]').forEach((x) => x.classList.remove('hidden')); });
+addEventListener('appinstalled', () => { installEvt = null; document.querySelectorAll('[data-install], #installBar').forEach((x) => x.remove()); toast('Fashmeet is on your home screen.'); });
+export async function installApp() {
+  if (installEvt) { installEvt.prompt(); await installEvt.userChoice.catch(() => {}); installEvt = null; return; }
+  let m = $('#installModal');
+  if (!m) { m = document.createElement('div'); m.id = 'installModal'; m.className = 'modal'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); document.body.appendChild(m); }
+  const step = (n, t) => `<div style="display:flex;gap:12px;align-items:center"><span class="tag" style="background:var(--lime);min-width:28px;justify-content:center">${n}</span><span>${t}</span></div>`;
+  const SHARE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-3px" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4M5 12v8h14v-8"/></svg>';
+  const ios = isIOS(), inApp = /instagram|fban|fbav|snapchat|tiktok|line\//i.test(navigator.userAgent);
+  m.innerHTML = `<div class="modal-card stack" style="gap:16px;max-width:420px">
+    <button type="button" class="icon-btn modal-close" data-close aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div style="display:flex;gap:14px;align-items:center"><img src="assets/img/icon-192.png" alt="" width="64" height="64" style="border-radius:16px"><div><div class="h3" style="font-size:24px">Get the app</div><div class="small">Free. No app store needed.</div></div></div>
+    ${inApp ? step(1, 'Open this page in <b>' + (ios ? 'Safari' : 'Chrome') + '</b> first (tap ⋯ → Open in browser)') + step(2, ios ? `Tap Share ${SHARE}` : 'Tap the ⋮ menu') + step(3, ios ? '<b>Add to Home Screen</b>' : '<b>Install app</b> or <b>Add to Home screen</b>')
+      : ios ? step(1, `Tap the Share button ${SHARE} at the bottom of Safari`) + step(2, 'Scroll down and tap <b>Add to Home Screen</b>') + step(3, 'Tap <b>Add</b>. Fashmeet appears with your apps.')
+      : step(1, 'Tap the <b>⋮</b> menu in your browser') + step(2, 'Tap <b>Install app</b> or <b>Add to Home screen</b>') + step(3, 'Tap <b>Install</b>. Fashmeet appears with your apps.')}
+  </div>`;
+  m.classList.remove('hidden');
+  m.onclick = (e) => { if (e.target === m || e.target.closest('[data-close]')) m.classList.add('hidden'); };
+}
+function installBar() {
+  if (standalone() || !isMobile() || $('#installBar')) return;
+  try { if (localStorage.getItem('fm_install_hide')) return; } catch { /* private mode */ }
+  const bar = document.createElement('div');
+  bar.id = 'installBar';
+  bar.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:80;display:flex;gap:12px;align-items:center;padding:10px 12px;border-radius:20px;background:var(--ink-2);border:1px solid var(--line-2);box-shadow:0 20px 50px rgba(0,0,0,.55);animation:rise .5s ease-out both';
+  bar.innerHTML = `<img src="assets/img/icon-192.png" alt="" width="44" height="44" style="border-radius:12px"><div style="flex:1;min-width:0;line-height:1.25"><b>Get the Fashmeet app</b><br><span class="small">Opens full screen from your home screen</span></div><button class="btn sm" data-go>Add</button><button class="icon-btn" data-x aria-label="Not now" style="width:34px;height:34px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;
+  document.body.appendChild(bar);
+  bar.onclick = (e) => {
+    if (e.target.closest('[data-go]')) installApp();
+    if (e.target.closest('[data-x]')) { bar.remove(); try { localStorage.setItem('fm_install_hide', '1'); } catch { /* ignore */ } }
+  };
+}
+
 export async function renderNav(mode = 'public', active = '') {
   const host = $('#nav'); if (!host) return;
   const session = await getSession();
@@ -190,11 +228,11 @@ export async function renderNav(mode = 'public', active = '') {
   const label = (t) => t === 'Connect' && asks ? `Connect <span class="tag" style="background:var(--pink);padding:2px 7px;font-size:11px">${asks}</span>` : t;
   host.innerHTML = `<div class="wrap">
     <a class="logo" href="${session ? 'app.html' : 'index.html'}">fash<span>meet</span></a>
-    <nav class="nav-links" aria-label="Main">${links.map(([h, t]) => `<a href="${h}" class="${active === t ? 'active' : ''}">${label(t)}</a>`).join('')}${login}<a class="btn sm" href="${cta[0]}">${cta[1]}</a></nav>
+    <nav class="nav-links" aria-label="Main">${links.map(([h, t]) => `<a href="${h}" class="${active === t ? 'active' : ''}">${label(t)}</a>`).join('')}${login}<a href="#" data-install data-install-open class="${installEvt && !standalone() ? '' : 'hidden'}">Get the app</a><a class="btn sm" href="${cta[0]}">${cta[1]}</a></nav>
     <div class="nav-mobile">${asks ? `<a href="connect.html" class="tag" style="background:var(--pink);text-decoration:none" aria-label="${asks} connect requests">${asks}</a>` : ''}<a class="btn sm" href="${cta[0]}">${cta[1]}</a>
       <button class="icon-btn" id="menuBtn" aria-label="Menu" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="${ICON_MENU}"/></svg></button></div>
   </div>
-  <div class="menu-panel hidden" id="menuPanel">${links.map(([h, t]) => `<a href="${h}">${label(t)}</a>`).join('')}${!session ? '<a href="signup.html?mode=login">Log in</a>' : '<a href="#" id="logoutLink">Log out</a>'}</div>`;
+  <div class="menu-panel hidden" id="menuPanel">${links.map(([h, t]) => `<a href="${h}">${label(t)}</a>`).join('')}${standalone() ? '' : '<a href="#" data-install-open style="color:var(--lime)">Get the app</a>'}${!session ? '<a href="signup.html?mode=login">Log in</a>' : '<a href="#" id="logoutLink">Log out</a>'}</div>`;
   const btn = $('#menuBtn'), panel = $('#menuPanel');
   btn.addEventListener('click', () => {
     const open = panel.classList.toggle('hidden') === false;
@@ -203,6 +241,8 @@ export async function renderNav(mode = 'public', active = '') {
   });
   panel.addEventListener('click', (e) => { if (e.target.tagName === 'A') { panel.classList.add('hidden'); btn.setAttribute('aria-expanded', 'false'); btn.querySelector('path').setAttribute('d', ICON_MENU); } });
   const lo = $('#logoutLink'); if (lo) lo.addEventListener('click', (e) => { e.preventDefault(); logout(); });
+  host.querySelectorAll('[data-install-open]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); installApp(); }));
+  if (session) setTimeout(installBar, 2500);
 }
 
 // Pieces list for "Steal the look"

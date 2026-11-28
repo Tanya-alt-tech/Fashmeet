@@ -21,6 +21,7 @@ Plain HTML + JavaScript (no build step), **Supabase** for accounts, photos, chat
 | `circles.html` | Style Circles: RSVP with capacity limits, add to calendar, share my plans |
 | `studio.html` | Studio packages (₹249 / ₹399 / ₹499) and booking requests, then WhatsApp |
 | `admin.html` | For you and your partner: approve fits, handle reports, ban, bookings, create Circles, member list |
+| `manifest.webmanifest`, `sw.js`, `offline.html` | Makes Fashmeet installable on the home screen (full screen, own icon, offline page) |
 | `terms.html`, `privacy.html` | Plain-language starting points. Fill in the `[BRACKETS]` |
 | `supabase/schema.sql` | The whole database, security rules and photo storage in one file |
 | `supabase/schema_v2_features.sql` | Games + Connect tables. Run after `schema.sql` (already applied to the live project) |

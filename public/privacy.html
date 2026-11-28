@@ -6,6 +6,12 @@
 <title>Privacy · Fashmeet</title>
 <meta name="theme-color" content="#120A1C">
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Fashmeet">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/css/style.css">
 <style> .doc { max-width: 760px; } .doc h2 { font-size: 22px; margin: 28px 0 8px; } .doc p, .doc li { color: var(--muted); line-height: 1.65; } </style>
@@ -14,13 +20,15 @@
 <header class="nav"><div class="wrap"><a class="logo" href="index.html">fash<span>meet</span></a></div></header>
 <main class="wrap doc" style="padding-bottom: 80px">
   <h1 class="h2" style="font-size: 44px">Privacy</h1>
-  <p class="small">Last updated: November 28 2026 . Questions or deletion requests: masimotanyaradzwa@gmail.com.</p>
+  <p class="small">Last updated: [DATE]. Questions or deletion requests: [EMAIL].</p>
 
   <h2>What we collect</h2>
   <ul>
     <li><b>Account:</b> your email and password (the password is stored encrypted by our provider; we never see it).</li>
     <li><b>Profile:</b> display name, username, city or campus, profile photo, your Style DNA quiz result.</li>
-    <li><b>What you post:</b> fit photos, captions, “Steal the look” tags, reactions, tribe-room messages.</li>
+    <li><b>What you post:</b> fit photos, captions, “Steal the look” tags, reactions, tribe-room messages, Twin Fits team photos and names.</li>
+    <li><b>Games:</b> your Fit of the Day and Twin Fits votes, and the campus you choose to rep.</li>
+    <li><b>Connect:</b> who you connect with or block, and your private 1-on-1 messages.</li>
     <li><b>Circles and Studio:</b> which Circles you RSVP to, and booking details you give us (name, contact, preferred date).</li>
   </ul>
 
@@ -30,12 +38,23 @@
   <h2>Who can see what</h2>
   <ul>
     <li>Your profile, approved fits and room messages are shown to signed-in members only. Photo files are stored at long, unguessable links, so anyone you share a link with can open that photo.</li>
+    <li>Your private messages are visible only to you and the person you're chatting with. The Fashmeet team can only see a private message if someone reports that exact message.</li>
+    <li>Your votes are private. Only the totals are shown.</li>
+    <li>If you block someone, they aren't told.</li>
     <li>Your RSVPs and bookings are visible only to you and the Fashmeet team.</li>
     <li>Reports are visible only to the Fashmeet team.</li>
   </ul>
 
+  <h2>What happens to your photos</h2>
+  <ul>
+    <li>Fit and Twin Fits photos are checked by the Fashmeet team before anyone else can see them. Rejected photos are not shown to anyone.</li>
+    <li>When you delete a post, the photo file is deleted with it.</li>
+    <li>If we'd like to feature your photo outside Fashmeet (for example on our Instagram), we'll ask you first.</li>
+    <li>Studio shoots: we send you your edited photos and keep the original files for [30] days in case you need a re-edit, then delete them.</li>
+  </ul>
+
   <h2>Where it's stored</h2>
-  <p>On Supabase (our database and file storage provider). The website itself is served by Cloudflare.</p>
+  <p>On Supabase (our database and file storage provider). The website itself is hosted on GitHub Pages.</p>
 
   <h2>Your choices</h2>
   <p>You can edit your profile and delete your posts and messages anytime. To delete your whole account, email us and we'll remove everything within [7] days.</p>

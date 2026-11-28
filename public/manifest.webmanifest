@@ -1,0 +1,23 @@
+{
+  "name": "Fashmeet",
+  "short_name": "Fashmeet",
+  "description": "Find your style twins and meet them at Style Circles.",
+  "id": "./",
+  "start_url": "./app.html?source=homescreen",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#120A1C",
+  "theme_color": "#120A1C",
+  "categories": ["social", "lifestyle"],
+  "icons": [
+    { "src": "assets/img/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Fit Wall", "url": "./app.html#fitwall", "icons": [{ "src": "assets/img/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Compete", "url": "./compete.html", "icons": [{ "src": "assets/img/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Connect", "url": "./connect.html", "icons": [{ "src": "assets/img/icon-192.png", "sizes": "192x192" }] }
+  ]
+}
