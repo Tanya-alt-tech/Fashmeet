@@ -28,8 +28,9 @@
   .hero-ring { top: 46%; }
   .hero-ring .ring-card { width: 210px; height: 300px; margin: -150px 0 0 -105px; border: 3px solid; }
   .hero-label { position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 14px; color: var(--ink); }
-  .gal { flex: 1 1 560px; min-width: 0; height: 600px; perspective: 900px; background: #04020A; touch-action: pan-y; cursor: grab; user-select: none; }
-  .gal-cam { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform-style: preserve-3d; transition: transform .3s ease-out; }
+  .gal { flex: 1 1 560px; min-width: 0; height: 600px; perspective: 900px; background: #04020A; touch-action: pan-y; -webkit-user-select: none; -webkit-touch-callout: none; cursor: grab; user-select: none; }
+  .gal-cam { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform-style: preserve-3d; transition: transform .3s ease-out; will-change: transform; }
+  .gal.dragging .gal-cam { transition: none; } .gal.dragging { cursor: grabbing; } .gal.dragging .dust { animation-play-state: paused; }
   .gal-spin { position: absolute; width: 0; height: 0; transform-style: preserve-3d; will-change: transform; animation: galaxy 50s linear infinite; }
   .gal-pill { position: absolute; font-size: 12px; color: var(--muted); background: rgba(18,10,28,.82); padding: 7px 12px; border-radius: 999px; }
   .gal-ctrl { position: absolute; right: 14px; bottom: 14px; display: flex; gap: 8px; align-items: center; background: rgba(18,10,28,.85); padding: 6px; border-radius: 999px; border: 1px solid var(--line); }
