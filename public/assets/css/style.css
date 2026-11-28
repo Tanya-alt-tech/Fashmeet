@@ -143,6 +143,5 @@ textarea.input { padding: 12px 14px; min-height: 90px; resize: vertical; }
 
 /* people who asked their phone for less motion keep the gentle 3D, lose the decorative loops */
 @media (prefers-reduced-motion: reduce) {
-  .marquee-track, .twinkle, .dust, .floaty, .orbit { animation: none !important; }
-  html { scroll-behavior: auto; }
+  .twinkle, .dust { animation: none !important; }
 }
