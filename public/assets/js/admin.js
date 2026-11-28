@@ -1,4 +1,4 @@
-import { sb, tribe, $, esc, renderNav, requireMember, toast, friendlyError, publicUrl, fmtDate, piecesHtml } from './core.js';
+import { sb, tribe, $, esc, renderNav, requireMember, toast, friendlyError, publicUrl, fmtDate, piecesHtml, markRead } from './core.js';
 
 let me;
 
@@ -7,9 +7,10 @@ let tab = 'fits';
 
 function start() {
   renderNav('app', 'Admin');
-  $('#tabs').innerHTML = TABS.map(([id, n]) => `<button class="chip" data-t="${id}" style="color:var(--lime)">${n}</button>`).join('');
+  $('#tabs').innerHTML = TABS.map(([id, n]) => `<button class="chip" data-t="${id}" style="color:var(--lime)">${n}<span class="tab-count" data-count="${id}" hidden></span></button>`).join('');
   $('#tabs').onclick = (e) => { const b = e.target.closest('[data-t]'); if (b) show(b.dataset.t); };
-  stats(); show('fits');
+  const want = new URLSearchParams(location.search).get('tab');
+  stats(); show(TABS.some(([id]) => id === want) ? want : 'fits');
 }
 async function stats() {
   const [{ count: members }, { count: pending }, { count: reports }, left, { count: tw }] = await Promise.all([
@@ -19,10 +20,15 @@ async function stats() {
     sb.rpc('founding_spots_left'),
     sb.from('twin_entries').select('id', { count: 'exact', head: true }).eq('status', 'pending')
   ]);
+  const { count: bk } = await sb.from('bookings').select('id', { count: 'exact', head: true }).eq('status', 'requested');
+  const counts = { fits: pending, twins: tw, reports, bookings: bk };
+  document.querySelectorAll('[data-count]').forEach((el) => { const n = counts[el.dataset.count] || 0; el.textContent = n; el.hidden = !n; });
   $('#stats').innerHTML = `<b>${members ?? 0}</b> members · <b>${left.data ?? '?'}</b> founding spots left · <b>${pending ?? 0}</b> fits waiting · <b>${tw ?? 0}</b> Twin Fits waiting · <b>${reports ?? 0}</b> open reports`;
 }
 function show(id) {
   tab = id;
+  if (['fits', 'twins', 'reports', 'bookings'].includes(id)) markRead('admin_' + id);
+  history.replaceState(null, '', 'admin.html?tab=' + id);
   [...$('#tabs').children].forEach((b) => { const on = b.dataset.t === id; b.classList.toggle('on', on); b.style.background = on ? 'var(--lime)' : 'transparent'; });
   $('#panel').innerHTML = '<div class="small">Loading…</div>';
   ({ fits, twins, reports, bookings, circles, members })[id]();

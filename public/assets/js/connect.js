@@ -1,4 +1,4 @@
-import { sb, tribe, $, esc, renderNav, requireMember, toast, friendlyError, avatarSrc, similarity, fmtDate, report, img, isMobile } from './core.js';
+import { sb, tribe, $, esc, renderNav, requireMember, toast, friendlyError, avatarSrc, similarity, fmtDate, report, img, isMobile, markRead } from './core.js';
 
 let me, conns = [], current = null, channel = null;
 const PCOLS = 'id, handle, display_name, avatar_url, tribe, dna, city';
@@ -99,6 +99,7 @@ async function invite(handle) {
 function showPending(c) {
   current = c.id; closeChannel(); markOn(); $('#cx').classList.add('chatting');
   const p = other(c), incoming = c.addressee.id === me.id;
+  if (incoming) markRead('connect', c.id);
   $('#room').innerHTML = `<div class="head">${BACK}<img class="avatar" src="${esc(avatarSrc(p))}" alt="" style="width:40px;height:40px"><b>${esc(p.display_name)}</b></div>
     <div class="stack" style="flex:1;align-items:center;justify-content:center;text-align:center;gap:12px;padding:24px">
       <div class="h3">${incoming ? `${esc(p.display_name)} wants to connect` : 'Request sent'}</div>
@@ -127,6 +128,7 @@ function bubble(m) {
 async function openChat(cid) {
   const c = conns.find((x) => x.id === cid); if (!c) return emptyRoom();
   current = cid; closeChannel(); markOn(); $('#cx').classList.add('chatting');
+  markRead('dm', cid); markRead('accepted', cid);
   const p = other(c), t = tribe(p.tribe);
   $('#room').innerHTML = `<div class="head">${BACK}
       <a href="profile.html?u=${encodeURIComponent(p.handle)}" style="display:flex;gap:10px;align-items:center;flex:1;min-width:0;text-decoration:none;color:var(--text)"><img class="avatar" src="${esc(avatarSrc(p))}" alt="" style="width:42px;height:42px;border:2px solid ${t.color}"><span style="min-width:0"><b>${esc(p.display_name)}</b><br><span class="small">@${esc(p.handle)}</span></span></a>

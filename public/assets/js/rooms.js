@@ -1,4 +1,4 @@
-import { sb, TRIBES, tribe, $, esc, renderNav, requireMember, toast, friendlyError, avatarSrc, report, fmtDate } from './core.js';
+import { sb, TRIBES, tribe, $, esc, renderNav, requireMember, toast, friendlyError, avatarSrc, report, fmtDate, markRead } from './core.js';
 
 let me;
 
@@ -20,6 +20,7 @@ async function start() {
 async function open(id) {
   room = id;
   history.replaceState(null, '', `rooms.html?room=${id}`);
+  markRead('room', id);
   [...$('#rooms').children].forEach((b) => { const on = b.dataset.r === id; b.classList.toggle('on', on); b.style.background = on ? b.dataset.c : 'transparent'; b.setAttribute('aria-selected', on); });
   $('#body').placeholder = `Message the ${tribe(id).name} room…`;
   const box = $('#msgs');

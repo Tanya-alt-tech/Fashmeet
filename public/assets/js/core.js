@@ -174,6 +174,97 @@ export async function report(type, id) {
 
 // ---------- navigation ----------
 const ICON_MENU = 'M4 7h16M4 12h16M4 17h16', ICON_X = 'M6 6l12 12M18 6L6 18';
+// ---------- notifications (the bell) ----------
+const BELL = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 20a1.9 1.9 0 0 0 3.4 0"/></svg>';
+const ROOM_NAMES = { street: 'Streetwear', y2k: 'Y2K', old: 'Old Money', afro: 'Afro-futurist', thrift: 'Thrift Queens', gold: 'Gold Maximalist' };
+let notifUser = null, notifList = [], notifChannel = null;
+function describe(nt) {
+  const a = nt.actor || {}, who = `<b>${esc(a.display_name || 'Someone')}</b>`, more = nt.n - 1, room = ROOM_NAMES[nt.ref] || 'your tribe';
+  const h = encodeURIComponent(a.handle || '');
+  const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+  switch (nt.kind) {
+    case 'reaction': return [more ? `${who} and ${plural(more, 'other')} reacted to your fit` : `${who} reacted to your fit`, 'profile.html', '#FF4F8B'];
+    case 'connect': return [`${who} wants to connect with you`, `connect.html?with=${h}`, '#FF4F8B'];
+    case 'accepted': return [`${who} accepted your request. Say hi!`, `connect.html?with=${h}`, '#C8F53A'];
+    case 'dm': return [more ? `${plural(nt.n, 'new message')} from ${who}` : `${who}: ${esc(nt.preview || '')}`, `connect.html?with=${h}`, '#C8F53A'];
+    case 'room': return [more ? `${plural(nt.n, 'new message')} in the <b>${room}</b> room` : `<b>${room}</b> room · ${who}: ${esc(nt.preview || '')}`, `rooms.html?room=${encodeURIComponent(nt.ref)}`, '#B8A1FF'];
+    case 'fit_live': return ['Your fit is live on the Fit Wall 🎉', 'app.html#fitwall', '#C8F53A'];
+    case 'fit_rejected': return ['Your fit wasn\u2019t approved this time. Try another photo.', 'app.html#fitwall', '#FFB23F'];
+    case 'twin_live': return ['Your Twin Fits team is in the matchups. Get voting!', 'compete.html#twins', '#FF4F8B'];
+    case 'admin_fits': return [`<b>${plural(nt.n, 'fit')}</b> waiting for review`, 'admin.html?tab=fits', '#FFB23F'];
+    case 'admin_twins': return [`<b>${plural(nt.n, 'Twin Fits team')}</b> waiting for review`, 'admin.html?tab=twins', '#FFB23F'];
+    case 'admin_reports': return [`<b>${plural(nt.n, 'new report')}</b> to check`, 'admin.html?tab=reports', '#FF4F8B'];
+    case 'admin_bookings': return [`<b>${plural(nt.n, 'new Studio booking')}</b>`, 'admin.html?tab=bookings', '#3FE0C0'];
+    default: return ['Something new on Fashmeet', 'app.html', '#C8F53A'];
+  }
+}
+const ago = (d) => { const m = Math.round((Date.now() - new Date(d)) / 60e3); return m < 1 ? 'now' : m < 60 ? m + 'm' : m < 1440 ? Math.round(m / 60) + 'h' : Math.round(m / 1440) + 'd'; };
+async function loadNotifs() {
+  const { data } = await sb.from('notifications').select('id, kind, ref, n, preview, read_at, created_at, actor:profiles!notifications_actor_fkey(handle, display_name, avatar_url, tribe)').order('created_at', { ascending: false }).limit(40);
+  notifList = data || [];
+  const unread = notifList.filter((x) => !x.read_at).length;
+  document.querySelectorAll('[data-bell-count]').forEach((b) => { b.textContent = unread > 9 ? '9+' : unread; b.hidden = !unread; });
+  const panel = $('#notifPanel'); if (panel && !panel.classList.contains('hidden')) renderNotifs();
+}
+function renderNotifs() {
+  const panel = $('#notifPanel'); if (!panel) return;
+  const muted = notifUser && notifUser.notify_rooms === false;
+  panel.innerHTML = `<div class="between" style="padding:4px 4px 10px"><b style="font-size:18px">Notifications</b>${notifList.some((x) => !x.read_at) ? '<button class="small" data-allread style="background:none;border:none;color:var(--lime);cursor:pointer;font-weight:600">Mark all read</button>' : ''}</div>
+    <div class="stack" style="gap:4px;overflow-y:auto;max-height:min(60vh,480px)">${notifList.length ? notifList.map((nt) => {
+      const [text, link, color] = describe(nt), a = nt.actor;
+      return `<a href="${link}" data-n="${nt.id}" class="notif ${nt.read_at ? '' : 'unread'}" style="--c:${color}">
+        ${a ? `<img class="avatar" src="${esc(avatarSrc(a))}" alt="" style="width:40px;height:40px;border:2px solid ${color}">` : `<span class="notif-dot" style="background:${color}">${nt.kind.startsWith('admin') ? '!' : '★'}</span>`}
+        <span style="flex:1;min-width:0;line-height:1.35">${text}</span><span class="small" style="white-space:nowrap">${ago(nt.created_at)}</span></a>`;
+    }).join('') : '<div class="small" style="padding:22px 6px;text-align:center">Nothing yet. Reactions, connect requests, messages and room chat show up here.</div>'}</div>
+    <label class="check small" style="padding:12px 4px 0;border-top:1px solid var(--line);margin-top:8px"><input type="checkbox" data-rooms ${muted ? '' : 'checked'}> Alerts for my tribe room chat</label>`;
+}
+// clear alerts for whatever you're looking at right now (a room, a chat, an admin queue)
+export async function markRead(kind, ref = '') {
+  const s = await getSession(); if (!s) return;
+  let q = sb.from('notifications').update({ read_at: new Date().toISOString() }).eq('user_id', s.user.id).is('read_at', null).eq('kind', kind);
+  if (ref !== null) q = q.eq('ref', String(ref));
+  await q; if (notifUser) loadNotifs();
+}
+function setupBell(profile) {
+  notifUser = profile;
+  const panel = document.createElement('div');
+  panel.id = 'notifPanel'; panel.className = 'notif-panel hidden'; panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', 'Notifications');
+  $('#nav').appendChild(panel);
+  document.querySelectorAll('[data-bell]').forEach((b) => b.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const open = panel.classList.toggle('hidden') === false;
+    document.querySelectorAll('[data-bell]').forEach((x) => x.setAttribute('aria-expanded', open));
+    if (open) { renderNotifs(); $('#menuPanel')?.classList.add('hidden'); }
+  }));
+  document.addEventListener('click', (e) => { if (!panel.contains(e.target)) panel.classList.add('hidden'); });
+  panel.addEventListener('click', async (e) => {
+    if (e.target.closest('[data-allread]')) {
+      await sb.from('notifications').update({ read_at: new Date().toISOString() }).eq('user_id', profile.id).is('read_at', null);
+      loadNotifs(); return;
+    }
+    const n = e.target.closest('[data-n]');
+    if (n) { e.preventDefault(); await sb.from('notifications').update({ read_at: new Date().toISOString() }).eq('id', n.dataset.n); location.href = n.getAttribute('href'); }
+  });
+  panel.addEventListener('change', async (e) => {
+    const c = e.target.closest('[data-rooms]'); if (!c) return;
+    const { error } = await sb.from('profiles').update({ notify_rooms: c.checked }).eq('id', profile.id);
+    if (error) { toast(friendlyError(error), true); c.checked = !c.checked; return; }
+    profile.notify_rooms = c.checked; toast(c.checked ? 'Room alerts on.' : 'Room alerts off. Reactions, requests and messages still come through.');
+  });
+  loadNotifs();
+  if (notifChannel) sb.removeChannel(notifChannel);
+  notifChannel = sb.channel('notif-' + profile.id)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications', filter: `user_id=eq.${profile.id}` }, ({ new: nt, eventType }) => {
+      loadNotifs();
+      if (eventType !== 'DELETE' && nt && !nt.read_at && !document.hidden) {
+        const msg = { reaction: 'Someone reacted to your fit', connect: 'New connect request', accepted: 'Your connect request was accepted', dm: 'New message', room: 'New message in your tribe room', fit_live: 'Your fit is live!', twin_live: 'Your Twin Fits team is in!', admin_fits: 'A fit is waiting for review', admin_twins: 'A Twin Fits team is waiting', admin_reports: 'New report', admin_bookings: 'New Studio booking' }[nt.kind];
+        // don't ping about the chat you're already looking at
+        const here = (nt.kind === 'room' && location.pathname.endsWith('rooms.html') && new URLSearchParams(location.search).get('room') === nt.ref) || (nt.kind === 'dm' && location.pathname.endsWith('connect.html'));
+        if (here) markRead(nt.kind, nt.ref); else if (msg) toast('🔔 ' + msg);
+      }
+    }).subscribe();
+}
+
 // ---------- smooth drag / pinch for the 3D galaxies ----------
 // st holds { zoom, rx, ry }. apply() redraws the camera. One finger turns, two fingers zoom.
 export function attachOrbit(el, spin, st, apply) {
@@ -263,8 +354,8 @@ export async function renderNav(mode = 'public', active = '') {
   const label = (t) => t === 'Connect' && asks ? `Connect <span class="tag" style="background:var(--pink);padding:2px 7px;font-size:11px">${asks}</span>` : t;
   host.innerHTML = `<div class="wrap">
     <a class="logo" href="${session ? 'app.html' : 'index.html'}">fash<span>meet</span></a>
-    <nav class="nav-links" aria-label="Main">${links.map(([h, t]) => `<a href="${h}" class="${active === t ? 'active' : ''}">${label(t)}</a>`).join('')}${login}<a href="#" data-install data-install-open class="${installEvt && !standalone() ? '' : 'hidden'}">Get the app</a><a class="btn sm" href="${cta[0]}">${cta[1]}</a></nav>
-    <div class="nav-mobile">${asks ? `<a href="connect.html" class="tag" style="background:var(--pink);text-decoration:none" aria-label="${asks} connect requests">${asks}</a>` : ''}<a class="btn sm" href="${cta[0]}">${cta[1]}</a>
+    <nav class="nav-links" aria-label="Main">${session && profile ? `<button class="icon-btn bell" data-bell aria-label="Notifications" aria-expanded="false">${BELL}<span class="bell-count" data-bell-count hidden></span></button>` : ''}${links.map(([h, t]) => `<a href="${h}" class="${active === t ? 'active' : ''}">${label(t)}</a>`).join('')}${login}<a href="#" data-install data-install-open class="${installEvt && !standalone() ? '' : 'hidden'}">Get the app</a><a class="btn sm" href="${cta[0]}">${cta[1]}</a></nav>
+    <div class="nav-mobile">${session && profile ? `<button class="icon-btn bell" data-bell aria-label="Notifications" aria-expanded="false">${BELL}<span class="bell-count" data-bell-count hidden></span></button>` : ''}<a class="btn sm" href="${cta[0]}">${cta[1]}</a>
       <button class="icon-btn" id="menuBtn" aria-label="Menu" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="${ICON_MENU}"/></svg></button></div>
   </div>
   <div class="menu-panel hidden" id="menuPanel">${links.map(([h, t]) => `<a href="${h}">${label(t)}</a>`).join('')}${standalone() ? '' : '<a href="#" data-install-open style="color:var(--lime)">Get the app</a>'}${!session ? '<a href="signup.html?mode=login">Log in</a>' : '<a href="#" id="logoutLink">Log out</a>'}</div>`;
@@ -278,6 +369,7 @@ export async function renderNav(mode = 'public', active = '') {
   const lo = $('#logoutLink'); if (lo) lo.addEventListener('click', (e) => { e.preventDefault(); logout(); });
   host.querySelectorAll('[data-install-open]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); installApp(); }));
   if (session) setTimeout(installBar, 2500);
+  if (session && profile) setupBell(profile);
 }
 
 // Pieces list for "Steal the look"

@@ -236,9 +236,9 @@ function openPost() {
     }).filter((p) => p.piece);
     try {
       const path = await uploadPhoto('fits', me.id, blob);
-      const { error } = await sb.from('posts').insert({ user_id: me.id, image_path: path, tribe: d.get('tribe'), caption: (d.get('caption') || '').trim() || null, campus: (d.get('campus') || '').trim() || null, pieces });
+      const { data: made, error } = await sb.from('posts').insert({ user_id: me.id, image_path: path, tribe: d.get('tribe'), caption: (d.get('caption') || '').trim() || null, campus: (d.get('campus') || '').trim() || null, pieces }).select('status').single();
       if (error) { await sb.storage.from('fits').remove([path]); throw error; }
-      m.classList.add('hidden'); toast('Sent for review. It’ll go on the wall once approved.');
+      m.classList.add('hidden'); toast(made && made.status === 'approved' ? 'Posted! You\u2019re trusted, so it went straight on the wall.' : 'Sent for review. You\u2019ll get a notification when it\u2019s live.');
       filter = 'all'; idx = 0; turns = 0; loadWall();
     } catch (err) { const el = $('#err'); el.textContent = friendlyError(err); el.hidden = false; btn.disabled = false; btn.textContent = 'Post for review'; }
   };
