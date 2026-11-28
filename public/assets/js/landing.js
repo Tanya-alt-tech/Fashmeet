@@ -263,7 +263,7 @@ async function founding() {
 setTribe(0);
 applyCam();
 setInterval(() => {
-  if (document.hidden || reducedMotion()) return;
+  if (document.hidden) return;
   if (visible.heroStage && !hold) setTribe(sel + 1);
   if (visible.cover && !evHold && events.length > 1) { ev = (ev + 1) % events.length; layoutCover(); }
 }, 3200);
