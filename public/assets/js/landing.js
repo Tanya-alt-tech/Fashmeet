@@ -1,4 +1,5 @@
-import { sb, TRIBES, tribe, EXAMPLE_FITS, $, esc, img, isMobile, renderNav, fmtDate, piecesHtml, getSession, attachOrbit } from './core.js';
+import { sb, TRIBES, tribe, EXAMPLE_FITS, $, esc, img, thumb, isMobile, renderNav, fmtDate, piecesHtml, getSession } from './core.js';
+import { createStarmap } from './starmap.js';
 
 renderNav('public');
 
@@ -98,67 +99,38 @@ $('#inside-grid').innerHTML = INSIDE.map(([t, d, c, im]) => `
     </div>
   </div>`).join('');
 
-// ---------------- CONSTELLATION ----------------
-const gal = $('#gal'), cam = $('#galCam'), spin = $('#galSpin');
+// ---------------- CONSTELLATION (drawn on a canvas: smooth on phones, no flicker) ----------------
+const gal = $('#gal');
 const mob = isMobile();
 let seed = 11;
 const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-const field = (n, spread, tint) => Array.from({ length: n }, () => `${Math.round((rnd() - .5) * spread)}px ${Math.round((rnd() - .5) * spread)}px 0 ${rnd() < .1 ? 1 : 0}px rgba(${rnd() < .15 ? tint : '255,255,255'},${(.3 + rnd() * .7).toFixed(2)})`).join(',');
 const LOOKS = Object.fromEntries(Object.entries(EXAMPLE_FITS.reduce((m, f) => (m[f.tribe] ||= f.pieces.map((p) => [p.piece, p.source, p.kind]), m), {})));
 const FLOAT_IMGS = { street: ['street-3', 'street-5', 'street-10'], y2k: ['y2k-2', 'y2k-3', 'y2k-5'], old: ['old-2', 'old-6', 'old-8'], afro: ['afro-1', 'afro-3', 'afro-4'], thrift: ['thrift-2', 'thrift-3', 'thrift-4'], gold: ['gold-1', 'gold-3', 'gold-5'] };
-let html = `<div style="position:absolute;width:1px;height:1px;border-radius:50%;transform:translateZ(-1100px);box-shadow:${field(mob ? 110 : 260, 3400, '184,161,255')}"></div>
-<div style="position:absolute;width:2px;height:2px;border-radius:50%;transform:translateZ(-500px);box-shadow:${field(mob ? 50 : 120, 2000, '63,224,192')}"></div>`;
-let dust = '';
-for (let i = 0; i < (mob ? 12 : 30); i++) {
-  const s = (1 + rnd() * 2.5).toFixed(1);
-  dust += `<div class="dust" style="position:absolute;width:${s}px;height:${s}px;border-radius:50%;background:#F3E7D3;--x:${Math.round((rnd() - .5) * 900)}px;--y:${Math.round((rnd() - .5) * 700)}px;--o:${(.4 + rnd() * .5).toFixed(2)};animation:drift ${(9 + rnd() * 10).toFixed(1)}s linear ${(-rnd() * 18).toFixed(1)}s infinite"></div>`;
-}
-let galaxy = '';
+const items = [];
 TRIBES.forEach((t, k) => {
   const a = k * Math.PI / 3, cx = Math.cos(a) * 230, cz = Math.sin(a) * 230, cy = (rnd() - .5) * 90;
-  galaxy += `<div class="halo" data-k="${k}" style="position:absolute;width:320px;height:320px;margin:-160px;border-radius:50%;pointer-events:none;background:radial-gradient(circle, ${t.color}26 0%, transparent 65%);transform:translate3d(${cx.toFixed(0)}px,${cy.toFixed(0)}px,${cz.toFixed(0)}px)"></div>`;
-  for (let j = 0; j < (mob ? 7 : 14); j++) {
-    const s = Math.round(2 + Math.pow(rnd(), 2) * 10), x = cx + (rnd() - .5) * 140, y = cy + (rnd() - .5) * 170, z = cz + (rnd() - .5) * 140;
-    const core = s > 6 ? '#FFFFFF' : t.color;
-    galaxy += `<div class="star twinkle" data-k="${k}" data-s="${s}" style="width:${s}px;height:${s}px;margin:-${s / 2}px;background:radial-gradient(circle, ${core} 0 35%, ${t.color} 70%);transform:translate3d(${x.toFixed(0)}px,${y.toFixed(0)}px,${z.toFixed(0)}px);animation:twinkle ${(1.5 + rnd() * 3.5).toFixed(1)}s ease-in-out ${(rnd() * 3).toFixed(1)}s infinite"></div>`;
-  }
-  galaxy += `<button class="gal-label" data-k="${k}" style="color:${t.color};transform:translate3d(${(cx - 60).toFixed(0)}px,${(cy - 130).toFixed(0)}px,${cz.toFixed(0)}px)">${t.name}</button>`;
+  items.push({ t: 'halo', k, x: cx, y: cy, z: cz, r: 160, color: t.color });
+  for (let j = 0; j < (mob ? 8 : 14); j++) items.push({ t: 'star', k, x: cx + (rnd() - .5) * 140, y: cy + (rnd() - .5) * 170, z: cz + (rnd() - .5) * 140, r: 2 + Math.pow(rnd(), 2) * 7, color: t.color, tw: 1.5 + rnd() * 2.5, ph: rnd() * 6 });
+  items.push({ t: 'label', k, text: t.name, color: t.color, x: cx, y: cy - 130, z: cz });
   [[-70, 10, 20], [0, -40, -30], [70, 20, 10]].forEach(([dx, dy, dz], j) => {
-    galaxy += `<button class="floater off" data-k="${k}" data-j="${j}" aria-label="View a ${t.name} fit" style="border:2px solid ${t.color};box-shadow:0 0 ${mob ? 8 : 24}px ${t.color};transform:translate3d(${(cx + dx).toFixed(0)}px,${(cy + dy).toFixed(0)}px,${(cz + dz).toFixed(0)}px)"><img src="${img(FLOAT_IMGS[t.id][j])}" alt="" loading="lazy" draggable="false"></button>`;
+    items.push({ t: 'img', k, j, id: `${k}-${j}`, src: thumb(FLOAT_IMGS[t.id][j]), w: 64, h: 86, color: t.color, x: cx + dx, y: cy + dy, z: cz + dz });
   });
 });
-cam.insertAdjacentHTML('afterbegin', html + dust);
-spin.innerHTML = galaxy + '<div style="position:absolute;width:22px;height:22px;margin:-11px;border-radius:50%;background:#F3E7D3;box-shadow:0 0 0 8px rgba(243,231,211,.15),0 0 40px #F3E7D3"></div>';
-
-const st = { zoom: 0, rx: 0, ry: 0 }; let galSel = 0, shownKey = '';
-const kScale = () => (isMobile() ? Math.max(.55, Math.min(1, (window.innerWidth - 30) / 560)) : 1);
-function applyCam() { cam.style.transform = `scale(${kScale()}) translateZ(${Math.round(st.zoom * 470)}px) rotateX(${st.rx.toFixed(1)}deg) rotateY(${st.ry.toFixed(1)}deg)`; $('#zSlide').value = Math.round(st.zoom * 100); showFloaters(); }
-function showFloaters() {
-  const key = galSel + ':' + (st.zoom > .35); if (key === shownKey) return; shownKey = key;
-  spin.querySelectorAll('.floater').forEach((f) => f.classList.toggle('off', !(+f.dataset.k === galSel || st.zoom > .35)));
-}
+items.push({ t: 'core', x: 0, y: 0, z: 0 });
+const map = createStarmap(gal, {
+  items, mobile: mob, zoomSlider: $('#zSlide'),
+  onTap: (it) => openFit(it.k, it.j),
+  onSelect: (k) => { hold = true; setTribe(k); }
+});
 function galaxyHighlight(k) {
-  galSel = k;
+  map.select(k);
   const t = TRIBES[k];
   $('#galTribe').textContent = t.name; $('#galTribe').style.color = t.color;
-  spin.querySelectorAll('.star').forEach((s) => { const on = +s.dataset.k === k, sz = +s.dataset.s; s.style.opacity = on ? 1 : .5; s.style.boxShadow = mob ? 'none' : `0 0 ${on ? 10 + sz * 3 : 3 + sz}px ${TRIBES[+s.dataset.k].color}`; });
-  spin.querySelectorAll('.halo').forEach((h) => { h.style.opacity = +h.dataset.k === k ? 1 : .45; });
-  spin.querySelectorAll('.gal-label').forEach((l) => { l.style.opacity = +l.dataset.k === k ? 1 : .6; });
-  showFloaters();
 }
-const clamp = (z) => Math.max(0, Math.min(1, z));
-$('#zIn').onclick = () => { st.zoom = clamp(st.zoom + .2); applyCam(); };
-$('#zOut').onclick = () => { st.zoom = clamp(st.zoom - .2); applyCam(); };
-$('#zSlide').oninput = (e) => { st.zoom = clamp(e.target.value / 100); applyCam(); };
-$('#zReset').onclick = () => { st.zoom = 0; st.rx = 0; st.ry = 0; applyCam(); };
-attachOrbit(gal, spin, st, applyCam);
-
-spin.addEventListener('click', (e) => {
-  const l = e.target.closest('.gal-label');
-  if (l) { hold = true; setTribe(+l.dataset.k); st.zoom = Math.max(st.zoom, .6); applyCam(); return; }
-  const f = e.target.closest('.floater');
-  if (f) openFit(+f.dataset.k, +f.dataset.j);
-});
+$('#zIn').onclick = () => map.zoomBy(.2);
+$('#zOut').onclick = () => map.zoomBy(-.2);
+$('#zSlide').oninput = (e) => map.setZoom(e.target.value / 100);
+$('#zReset').onclick = () => map.reset();
 
 const modal = $('#fitModal');
 function openFit(k, j) {
@@ -186,9 +158,8 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') modal.clas
 const visible = {};
 const io = new IntersectionObserver((es) => es.forEach((en) => {
   visible[en.target.id] = en.isIntersecting;
-  if (en.target === gal) spin.style.animationPlayState = en.isIntersecting ? '' : 'paused';
 }), { rootMargin: '120px' });
-io.observe(gal); io.observe(stage); io.observe($('#pwall'));
+io.observe(stage); io.observe($('#pwall'));
 
 // ---------------- STYLE CIRCLES (live from the database) ----------------
 const cover = $('#cover'), coverCtl = $('#coverCtl');
@@ -261,13 +232,12 @@ async function founding() {
 
 // ---------------- AUTOPLAY (only what's on screen) ----------------
 setTribe(0);
-applyCam();
 setInterval(() => {
   if (document.hidden) return;
   if (visible.heroStage && !hold) setTribe(sel + 1);
   if (visible.pwall) { pw++; pwShow(); }
   if (visible.cover && !evHold && events.length > 1) { ev = (ev + 1) % events.length; layoutCover(); }
 }, 3200);
-window.addEventListener('resize', () => { applyCam(); if (events.length) layoutCover(); });
+window.addEventListener('resize', () => { if (events.length) layoutCover(); });
 loadCircles(); founding();
 getSession();

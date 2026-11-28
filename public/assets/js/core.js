@@ -1,5 +1,5 @@
 // Shared code for every Fashmeet page
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+import { createClient } from './vendor/supabase.js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
 
 export const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
@@ -51,7 +51,7 @@ export const EXAMPLE_TWINS = [
   { name: 'Ren', tribe: 'street', img: 'street-2', dna: { street: 80, y2k: 20 } },
   { name: 'Nia', tribe: 'y2k', img: 'y2k-5', dna: { y2k: 55, thrift: 30, street: 15 } }
 ];
-export function fitSrc(p) { return p.example ? img(p.img) : publicUrl('fits', p.image_path); }
+export function fitSrc(p, small) { return p.example ? (small ? thumb(p.img) : img(p.img)) : publicUrl('fits', p.image_path); }
 // example Twin Fits teams, shown until two real teams are approved this week
 export const EXAMPLE_TEAMS = [
   { id: 'xt-0', example: true, team_name: 'Drip Diplomats', img: 'pair-1' }, { id: 'xt-1', example: true, team_name: 'Thrift Twins', img: 'pair-2' },
@@ -74,6 +74,7 @@ export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 export const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const safeUrl = (u) => { try { const x = new URL(u); return x.protocol === 'https:' ? x.href : ''; } catch { return ''; } };
 export const img = (name) => `assets/img/${name}.webp`;
+export const thumb = (name) => `assets/img/t/${name}.webp`; // small copies for galaxies, rings and cards
 export const isMobile = () => window.matchMedia('(max-width: 760px)').matches;
 export const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 

@@ -1,15 +1,14 @@
 // Home: "Your galaxy". A live 3D constellation of real members and their fits, clustered by tribe.
 // Every glowing dot with a face is a real member. Your style twins orbit brighter, and you're in there too.
-import { sb, TRIBES, tribe, EXAMPLE_FITS, $, esc, isMobile, fitSrc, avatarSrc, similarity, topTribe, piecesHtml, attachOrbit } from './core.js';
+import { sb, TRIBES, tribe, EXAMPLE_FITS, $, esc, isMobile, fitSrc, avatarSrc, similarity, topTribe, piecesHtml } from './core.js';
+import { createStarmap } from './starmap.js';
 
 const FIT_COLS = 'id, user_id, image_path, tribe, caption, pieces, campus, created_at, author:profiles!posts_user_id_fkey(handle, display_name, avatar_url, tribe)';
 let seed = 7;
 const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-const field = (n, spread, tint) => Array.from({ length: n }, () => `${Math.round((rnd() - .5) * spread)}px ${Math.round((rnd() - .5) * spread)}px 0 ${rnd() < .1 ? 1 : 0}px rgba(${rnd() < .15 ? tint : '255,255,255'},${(.3 + rnd() * .7).toFixed(2)})`).join(',');
-const pos = (x, y, z) => `translate3d(${x.toFixed(0)}px,${y.toFixed(0)}px,${z.toFixed(0)}px)`;
 
 export async function mountGalaxy(me) {
-  const gal = $('#hgal'), cam = $('#hgalCam'), spin = $('#hgalSpin'), modal = $('#galModal');
+  const gal = $('#hgal'), modal = $('#galModal');
   if (!gal) return;
   const mob = isMobile();
   const [{ data: posts }, { data: people }] = await Promise.all([
@@ -20,32 +19,19 @@ export async function mountGalaxy(me) {
   const myTribe = me.tribe || topTribe(me.dna) || 'street';
   const twins = me.dna ? folks.filter((p) => p.dna).map((p) => ({ ...p, pct: similarity(me.dna, p.dna) })).sort((a, b) => b.pct - a.pct).slice(0, 5) : [];
   const twinIds = new Set(twins.map((t) => t.id));
-  const items = {}; // what each floater / orb opens
   let realFits = 0;
 
-  // deep space behind everything
-  let back = `<div style="position:absolute;width:1px;height:1px;border-radius:50%;transform:translateZ(-1100px);box-shadow:${field(mob ? 110 : 260, 3400, '184,161,255')}"></div>
-    <div style="position:absolute;width:2px;height:2px;border-radius:50%;transform:translateZ(-500px);box-shadow:${field(mob ? 50 : 120, 2000, '63,224,192')}"></div>`;
-  for (let i = 0; i < (mob ? 12 : 28); i++) {
-    const s = (1 + rnd() * 2.5).toFixed(1);
-    back += `<div class="dust" style="position:absolute;width:${s}px;height:${s}px;border-radius:50%;background:#F3E7D3;--x:${Math.round((rnd() - .5) * 900)}px;--y:${Math.round((rnd() - .5) * 700)}px;--o:${(.4 + rnd() * .5).toFixed(2)};animation:drift ${(9 + rnd() * 10).toFixed(1)}s linear ${(-rnd() * 18).toFixed(1)}s infinite"></div>`;
-  }
-
-  let g = '';
+  // build the galaxy: every tribe is a cluster of stars, faces and fits
+  const items = [];
   TRIBES.forEach((t, k) => {
     const a = k * Math.PI / 3, cx = Math.cos(a) * 240, cz = Math.sin(a) * 240, cy = (rnd() - .5) * 90;
     const members = folks.filter((p) => p.tribe === t.id);
     const count = members.length + (myTribe === t.id ? 1 : 0);
-    g += `<div class="halo" data-k="${k}" style="position:absolute;width:340px;height:340px;margin:-170px;border-radius:50%;pointer-events:none;background:radial-gradient(circle, ${t.color}2e 0%, transparent 65%);transform:${pos(cx, cy, cz)}"></div>`;
-    // ambient stars
-    for (let j = 0; j < (mob ? 6 : 12); j++) {
-      const s = Math.round(2 + Math.pow(rnd(), 2) * 8);
-      g += `<div class="star twinkle" data-k="${k}" data-s="${s}" style="width:${s}px;height:${s}px;margin:-${s / 2}px;background:radial-gradient(circle, ${s > 6 ? '#fff' : t.color} 0 35%, ${t.color} 70%);transform:${pos(cx + (rnd() - .5) * 150, cy + (rnd() - .5) * 180, cz + (rnd() - .5) * 150)};animation:twinkle ${(1.5 + rnd() * 3.5).toFixed(1)}s ease-in-out ${(rnd() * 3).toFixed(1)}s infinite"></div>`;
-    }
-    // every real member is a little face-star (twins get their own big orbs below)
+    items.push({ t: 'halo', k, x: cx, y: cy, z: cz, r: 170, color: t.color });
+    for (let j = 0; j < (mob ? 7 : 12); j++) items.push({ t: 'star', k, x: cx + (rnd() - .5) * 150, y: cy + (rnd() - .5) * 180, z: cz + (rnd() - .5) * 150, r: 2 + Math.pow(rnd(), 2) * 6, color: t.color, tw: 1.5 + rnd() * 2.5, ph: rnd() * 6 });
+    // every real member is a little face-star (twins get bigger glowing faces below)
     members.filter((p) => !twinIds.has(p.id)).slice(0, mob ? 8 : 16).forEach((p) => {
-      const id = 'p-' + p.id; items[id] = { person: p };
-      g += `<button class="pstar" data-k="${k}" data-open="${id}" aria-label="${esc(p.display_name)}" style="border-color:${t.color};${mob ? '' : `box-shadow:0 0 12px ${t.color};`}transform:${pos(cx + (rnd() - .5) * 170, cy + (rnd() - .5) * 190, cz + (rnd() - .5) * 170)}"><img src="${esc(avatarSrc(p))}" alt="" loading="lazy" draggable="false"></button>`;
+      items.push({ t: 'avatar', k, dim: true, id: 'p-' + p.id, person: p, src: avatarSrc(p), r: 11, color: t.color, x: cx + (rnd() - .5) * 170, y: cy + (rnd() - .5) * 190, z: cz + (rnd() - .5) * 170 });
     });
     // fits orbiting the cluster: real ones first, examples fill the gaps
     const mine = fits.filter((f) => f.tribe === t.id).slice(0, mob ? 5 : 8);
@@ -53,24 +39,15 @@ export async function mountGalaxy(me) {
     const show = mine.concat(EXAMPLE_FITS.filter((f) => f.tribe === t.id).slice(0, Math.max(0, 3 - mine.length)));
     show.forEach((f, j) => {
       const ang = (j / show.length) * Math.PI * 2 + rnd(), r = 85 + rnd() * 30;
-      const id = 'f-' + f.id; items[id] = { fit: f };
-      g += `<button class="floater off" data-k="${k}" data-open="${id}" aria-label="View a ${t.name} fit" style="border:2px solid ${t.color};box-shadow:0 0 ${mob ? 8 : 24}px ${t.color};transform:${pos(cx + Math.cos(ang) * r, cy + (rnd() - .5) * 90, cz + Math.sin(ang) * r)}"><img src="${esc(fitSrc(f))}" alt="" loading="lazy" draggable="false">${f.example ? '' : '<span class="live"></span>'}</button>`;
+      items.push({ t: 'img', k, id: 'f-' + f.id, fit: f, src: fitSrc(f, true), w: 64, h: 86, color: t.color, live: !f.example, x: cx + Math.cos(ang) * r, y: cy + (rnd() - .5) * 90, z: cz + Math.sin(ang) * r });
     });
-    // you
-    if (myTribe === t.id) {
-      items.me = { person: me, self: true };
-      g += `<button class="orb me" data-k="${k}" data-open="me" aria-label="You" style="transform:${pos(cx, cy - 10, cz)}"><img src="${esc(avatarSrc(me))}" alt="" draggable="false"><span class="orb-tag" style="background:var(--lime)">You</span></button>`;
-    }
-    // your style twins
+    if (myTribe === t.id) items.push({ t: 'avatar', k, id: 'me', person: me, self: true, src: avatarSrc(me), r: 29, me: true, ring: true, ph: 0, color: '#C8F53A', tag: 'You', x: cx, y: cy - 10, z: cz });
     twins.filter((p) => p.tribe === t.id).forEach((p) => {
-      const id = 'p-' + p.id; items[id] = { person: p };
-      g += `<button class="orb" data-k="${k}" data-open="${id}" aria-label="${esc(p.display_name)}, ${p.pct}% style twin" style="border-color:${t.color};color:${t.color};box-shadow:0 0 0 4px ${t.color}44,0 0 ${mob ? 14 : 34}px ${t.color};transform:${pos(cx + (rnd() - .5) * 150, cy + (rnd() - .5) * 140, cz + (rnd() - .5) * 150)}"><img src="${esc(avatarSrc(p))}" alt="" loading="lazy" draggable="false"><span class="orb-tag" style="background:${t.color}">${p.pct}%</span></button>`;
+      items.push({ t: 'avatar', k, id: 'p-' + p.id, person: p, src: avatarSrc(p), r: 23, ring: true, ph: rnd(), color: t.color, tag: p.pct + '%', x: cx + (rnd() - .5) * 150, y: cy + (rnd() - .5) * 140, z: cz + (rnd() - .5) * 150 });
     });
-    g += `<button class="gal-label" data-k="${k}" style="color:${t.color};transform:${pos(cx - 70, cy - 150, cz)}">${t.name} <span style="opacity:.7">· ${count}</span></button>`;
+    items.push({ t: 'label', k, text: `${t.name} · ${count}`, color: t.color, x: cx, y: cy - 150, z: cz });
   });
-  cam.querySelectorAll('.bg').forEach((x) => x.remove());
-  cam.insertAdjacentHTML('afterbegin', `<div class="bg">${back}</div>`);
-  spin.innerHTML = g + '<div style="position:absolute;width:22px;height:22px;margin:-11px;border-radius:50%;background:#F3E7D3;box-shadow:0 0 0 8px rgba(243,231,211,.15),0 0 40px #F3E7D3"></div>';
+  items.push({ t: 'core', x: 0, y: 0, z: 0 });
 
   // side panel numbers
   const total = folks.length + 1;
@@ -79,39 +56,23 @@ export async function mountGalaxy(me) {
     <div class="gstat"><b>${twins.length}</b><span>style twin${twins.length === 1 ? '' : 's'} glowing</span></div>`;
   $('#galChips').innerHTML = TRIBES.map((t, k) => `<button class="chip" data-k="${k}" style="color:${t.color}">${t.name}</button>`).join('');
 
-  // camera
-  const st = { zoom: 0, rx: 0, ry: 0 };
-  let sel = Math.max(0, TRIBES.findIndex((t) => t.id === myTribe)), shownKey = '';
-  const kScale = () => (isMobile() ? Math.max(.55, Math.min(1, (window.innerWidth - 30) / 560)) : 1);
-  const clamp = (z) => Math.max(0, Math.min(1, z));
-  const slide = $('#hzSlide');
-  function applyCam() { cam.style.transform = `scale(${kScale()}) translateZ(${Math.round(st.zoom * 470)}px) rotateX(${st.rx.toFixed(1)}deg) rotateY(${st.ry.toFixed(1)}deg)`; slide.value = Math.round(st.zoom * 100); showFloaters(); }
-  function showFloaters() {
-    const key = sel + ':' + (st.zoom > .35); if (key === shownKey) return; shownKey = key; // only touch the page when something actually changes
-    spin.querySelectorAll('.floater').forEach((f) => f.classList.toggle('off', !(+f.dataset.k === sel || st.zoom > .35)));
-  }
+  // camera + drawing
+  let sel = Math.max(0, TRIBES.findIndex((t) => t.id === myTribe));
+  const map = createStarmap(gal, {
+    items, mobile: mob, zoomSlider: $('#hzSlide'),
+    onTap: (it) => open(it.fit ? { fit: it.fit } : { person: it.person, self: it.self }),
+    onSelect: (k) => highlight(k)
+  });
   function highlight(k) {
-    sel = k; const t = TRIBES[k];
+    sel = k; map.select(k); const t = TRIBES[k];
     $('#galNow').textContent = t.name; $('#galNow').style.color = t.color;
-    spin.querySelectorAll('.star').forEach((s) => { const on = +s.dataset.k === k, sz = +s.dataset.s; s.style.opacity = on ? 1 : .5; s.style.boxShadow = mob ? 'none' : `0 0 ${on ? 10 + sz * 3 : 3 + sz}px ${TRIBES[+s.dataset.k].color}`; });
-    spin.querySelectorAll('.halo').forEach((h) => { h.style.opacity = +h.dataset.k === k ? 1 : .45; });
-    spin.querySelectorAll('.gal-label, .pstar').forEach((l) => { l.style.opacity = +l.dataset.k === k ? 1 : .55; });
     [...$('#galChips').children].forEach((c, i) => { const on = i === k; c.classList.toggle('on', on); c.style.background = on ? TRIBES[i].color : 'transparent'; });
-    showFloaters();
   }
-  $('#hzIn').onclick = () => { st.zoom = clamp(st.zoom + .2); applyCam(); };
-  $('#hzOut').onclick = () => { st.zoom = clamp(st.zoom - .2); applyCam(); };
-  slide.oninput = (e) => { st.zoom = clamp(e.target.value / 100); applyCam(); };
-  $('#hzReset').onclick = () => { st.zoom = 0; st.rx = 0; st.ry = 0; applyCam(); };
-  $('#galChips').onclick = (e) => { const c = e.target.closest('[data-k]'); if (c) { highlight(+c.dataset.k); st.zoom = Math.max(st.zoom, .5); applyCam(); } };
-  attachOrbit(gal, spin, st, applyCam);
-
-  spin.onclick = (e) => {
-    const l = e.target.closest('.gal-label');
-    if (l) { highlight(+l.dataset.k); st.zoom = Math.max(st.zoom, .6); applyCam(); return; }
-    const o = e.target.closest('[data-open]');
-    if (o && items[o.dataset.open]) open(items[o.dataset.open]);
-  };
+  $('#hzIn').onclick = () => map.zoomBy(.2);
+  $('#hzOut').onclick = () => map.zoomBy(-.2);
+  $('#hzSlide').oninput = (e) => map.setZoom(e.target.value / 100);
+  $('#hzReset').onclick = () => map.reset();
+  $('#galChips').onclick = (e) => { const c = e.target.closest('[data-k]'); if (c) { highlight(+c.dataset.k); map.setZoom(Math.max(map.st.zoom, .5)); } };
 
   // tap a photo or a face: it opens up close with space blurred behind
   function open(it) {
@@ -148,7 +109,5 @@ export async function mountGalaxy(me) {
   modal.onclick = (e) => { if (e.target === modal || e.target.closest('[data-close]')) modal.classList.add('hidden'); };
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') modal.classList.add('hidden'); });
 
-  // only spin while it's on screen (saves battery)
-  new IntersectionObserver((es) => es.forEach((en) => { spin.style.animationPlayState = en.isIntersecting ? '' : 'paused'; }), { rootMargin: '120px' }).observe(gal);
-  highlight(sel); applyCam();
+  highlight(sel);
 }
