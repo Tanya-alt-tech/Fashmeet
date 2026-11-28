@@ -229,7 +229,7 @@ async function nextCircle() {
 // autoplay the wall only while it's on screen
 let wallVisible = false;
 new IntersectionObserver((es) => { wallVisible = es[0].isIntersecting; }, { rootMargin: '100px' }).observe($('#wall'));
-setInterval(() => { if (wallVisible && !wallHold && !document.hidden && !reducedMotion() && posts.length >= 4) { turns++; idx = ((turns % posts.length) + posts.length) % posts.length; spinTo(); } }, 3600);
+setInterval(() => { if (wallVisible && !wallHold && !document.hidden && posts.length >= 4) { turns++; idx = ((turns % posts.length) + posts.length) % posts.length; spinTo(); } }, 3600);
 window.addEventListener('resize', () => { if (posts.length >= 4) spinTo(); });
 
 // ---------------- boot ----------------
