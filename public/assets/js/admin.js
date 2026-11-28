@@ -2,7 +2,7 @@ import { sb, tribe, $, esc, renderNav, requireMember, toast, friendlyError, publ
 
 let me;
 
-const TABS = [['fits', 'Fits to review'], ['reports', 'Reports'], ['bookings', 'Studio bookings'], ['circles', 'Circles'], ['members', 'Members']];
+const TABS = [['fits', 'Fits to review'], ['twins', 'Twin Fits'], ['reports', 'Reports'], ['bookings', 'Studio bookings'], ['circles', 'Circles'], ['members', 'Members']];
 let tab = 'fits';
 
 function start() {
@@ -12,19 +12,20 @@ function start() {
   stats(); show('fits');
 }
 async function stats() {
-  const [{ count: members }, { count: pending }, { count: reports }, left] = await Promise.all([
+  const [{ count: members }, { count: pending }, { count: reports }, left, { count: tw }] = await Promise.all([
     sb.from('profiles').select('id', { count: 'exact', head: true }),
     sb.from('posts').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
     sb.from('reports').select('id', { count: 'exact', head: true }).eq('status', 'open'),
-    sb.rpc('founding_spots_left')
+    sb.rpc('founding_spots_left'),
+    sb.from('twin_entries').select('id', { count: 'exact', head: true }).eq('status', 'pending')
   ]);
-  $('#stats').innerHTML = `<b>${members ?? 0}</b> members · <b>${left.data ?? '?'}</b> founding spots left · <b>${pending ?? 0}</b> fits waiting · <b>${reports ?? 0}</b> open reports`;
+  $('#stats').innerHTML = `<b>${members ?? 0}</b> members · <b>${left.data ?? '?'}</b> founding spots left · <b>${pending ?? 0}</b> fits waiting · <b>${tw ?? 0}</b> Twin Fits waiting · <b>${reports ?? 0}</b> open reports`;
 }
 function show(id) {
   tab = id;
   [...$('#tabs').children].forEach((b) => { const on = b.dataset.t === id; b.classList.toggle('on', on); b.style.background = on ? 'var(--lime)' : 'transparent'; });
   $('#panel').innerHTML = '<div class="small">Loading…</div>';
-  ({ fits, reports, bookings, circles, members })[id]();
+  ({ fits, twins, reports, bookings, circles, members })[id]();
 }
 const err = (e) => { $('#panel').innerHTML = `<div class="card pad">${esc(friendlyError(e))}</div>`; };
 
@@ -52,6 +53,34 @@ async function fits() {
   };
 }
 
+// ---------- Twin Fits entries ----------
+async function twins() {
+  const { data, error } = await sb.from('twin_entries').select('*, owner:profiles!twin_entries_user_id_fkey(handle, display_name)').order('created_at', { ascending: false }).limit(60);
+  if (error) return err(error);
+  const pend = data.filter((e) => e.status === 'pending'), live = data.filter((e) => e.status === 'approved');
+  const { data: lb } = await sb.rpc('twin_leaderboard');
+  const score = Object.fromEntries((lb || []).map((r) => [r.entry_id, r]));
+  const card = (e, actions) => `<div class="card stack" style="padding:12px;gap:8px" data-id="${e.id}">
+    <img src="${esc(publicUrl('fits', e.image_path))}" alt="">
+    <div><b>${esc(e.team_name)}</b> <span class="small">week of ${esc(e.week)}</span></div>
+    <div class="small">@${esc(e.owner?.handle || '')}${e.partner_handle ? ' + @' + esc(e.partner_handle) : ' (no partner username)'}</div>
+    ${score[e.id] ? `<div class="small">${score[e.id].wins} wins of ${score[e.id].battles}</div>` : ''}
+    <div style="display:flex;gap:8px">${actions}</div></div>`;
+  $('#panel').innerHTML = `<div class="stack" style="gap:18px">
+    <div class="h3" style="font-size:22px">Waiting for review</div>
+    ${pend.length ? `<div class="q">${pend.map((e) => card(e, '<button class="btn sm" data-ok>Approve</button><button class="btn ghost sm" data-no>Reject</button>')).join('')}</div>` : '<div class="card pad">No teams waiting.</div>'}
+    <div class="h3" style="font-size:22px">Live teams</div>
+    ${live.length ? `<div class="q">${live.map((e) => card(e, '<button class="btn ghost sm" data-no>Take down</button>')).join('')}</div>` : '<div class="card pad small">None yet.</div>'}
+    <p class="small">The week ends Sunday midnight India time. The top team on the Compete page wins the free Twin shoot: message them and book it in Studio bookings.</p></div>`;
+  $('#panel').onclick = async (e) => {
+    const c = e.target.closest('[data-id]'); if (!c) return;
+    const status = e.target.closest('[data-ok]') ? 'approved' : e.target.closest('[data-no]') ? 'rejected' : null; if (!status) return;
+    const { error: er } = await sb.from('twin_entries').update({ status }).eq('id', c.dataset.id);
+    if (er) return toast(friendlyError(er), true);
+    toast(status === 'approved' ? 'Approved. They\u2019re in the matchups.' : 'Done.'); stats(); twins();
+  };
+}
+
 // ---------- reports ----------
 async function reports() {
   const { data, error } = await sb.from('reports').select('*, reporter_p:profiles!reports_reporter_fkey(handle)').eq('status', 'open').order('created_at').limit(50);
@@ -61,6 +90,8 @@ async function reports() {
     let what = '', owner = null;
     if (r.target_type === 'post') { const { data: p } = await sb.from('posts').select('id, image_path, user_id, caption').eq('id', r.target_id).maybeSingle(); if (p) { owner = p.user_id; what = `<img src="${esc(publicUrl('fits', p.image_path))}" alt="" style="width:90px;height:120px;object-fit:cover;border-radius:10px">${p.caption ? `<div>${esc(p.caption)}</div>` : ''}`; } }
     if (r.target_type === 'message') { const { data: m } = await sb.from('messages').select('id, body, user_id, room').eq('id', r.target_id).maybeSingle(); if (m) { owner = m.user_id; what = `<div class="card" style="padding:8px 12px">“${esc(m.body)}”</div><span class="small">in ${esc(tribe(m.room).name)} room</span>`; } }
+    if (r.target_type === 'dm') { const { data: m } = await sb.from('dms').select('id, body, sender').eq('id', r.target_id).maybeSingle(); if (m) { owner = m.sender; what = `<div class="card" style="padding:8px 12px">“${esc(m.body)}”</div><span class="small">private message (only the reported message is visible to admins)</span>`; } }
+    if (r.target_type === 'twin') { const { data: t } = await sb.from('twin_entries').select('id, image_path, user_id, team_name').eq('id', r.target_id).maybeSingle(); if (t) { owner = t.user_id; what = `<img src="${esc(publicUrl('fits', t.image_path))}" alt="" style="width:90px;height:120px;object-fit:cover;border-radius:10px"><div>Team ${esc(t.team_name)}</div>`; } }
     if (r.target_type === 'profile') owner = r.target_id;
     let who = '';
     if (owner) { const { data: o } = await sb.from('profiles').select('handle, banned').eq('id', owner).maybeSingle(); if (o) who = `<a href="profile.html?u=${encodeURIComponent(o.handle)}">@${esc(o.handle)}</a>${o.banned ? ' <span class="tag" style="background:var(--pink)">banned</span>' : ''}`; }
@@ -76,7 +107,7 @@ async function reports() {
   $('#panel').onclick = async (e) => {
     const c = e.target.closest('[data-r]'); if (!c) return;
     if (e.target.closest('[data-remove]')) {
-      const table = c.dataset.type === 'post' ? 'posts' : 'messages';
+      const table = { post: 'posts', message: 'messages', dm: 'dms', twin: 'twin_entries' }[c.dataset.type];
       if (!confirm('Remove this for everyone?')) return;
       const { error: er } = await sb.from(table).delete().eq('id', c.dataset.target);
       if (er) return toast(friendlyError(er), true);

@@ -13,14 +13,17 @@ Plain HTML + JavaScript (no build step), **Supabase** for accounts, photos, chat
 | `index.html` | Landing page: 3D hero ring, How it works, zoomable 3D constellation, live Style Circles, Studio, live founding-spots counter |
 | `quiz.html` | 1-minute Style DNA quiz. Result is saved to the profile at sign-up, and can be shared |
 | `signup.html` | Sign up (3 steps), log in, forgot / reset password, finish profile (for Google sign-ins) |
-| `app.html` | Member home: style twins, 3D Fit Wall (post, react, Steal the look, report), next Circle, tribe rooms |
-| `profile.html` | Profiles: closet, Style DNA, badges, edit your profile |
+| `app.html` | Member home: 3D Fit Wall (post, react, Steal the look, report), this week's games, style twins, next Circle, tribe rooms |
+| `compete.html` | Fit of the Day (daily crown + voting coverflow), Twin Fits Challenge (custom team names, head-to-head votes, weekly leaderboard), Campus vs Campus (3D podium, rep your campus, Campus MVP) |
+| `connect.html` | Connect: request, accept / not now, private 1-on-1 live chat, block, report |
+| `profile.html` | Profiles: closet, Style DNA, badges (founding, Fit of the Day, Twin Fits, Campus MVP, weekly streaks), Connect button, edit your profile |
 | `rooms.html` | Live group chat for each tribe |
 | `circles.html` | Style Circles: RSVP with capacity limits, add to calendar, share my plans |
 | `studio.html` | Studio packages (₹249 / ₹399 / ₹499) and booking requests, then WhatsApp |
 | `admin.html` | For you and your partner: approve fits, handle reports, ban, bookings, create Circles, member list |
 | `terms.html`, `privacy.html` | Plain-language starting points. Fill in the `[BRACKETS]` |
 | `supabase/schema.sql` | The whole database, security rules and photo storage in one file |
+| `supabase/schema_v2_features.sql` | Games + Connect tables. Run after `schema.sql` (already applied to the live project) |
 
 Safety built in: 18+ checkbox, every fit reviewed before it goes public, report buttons on fits/messages/profiles, bans, Circles only in public places, photo location data stripped on the phone before upload, security rules on every table, and security headers (`public/_headers`).
 
@@ -37,6 +40,7 @@ Safety built in: 18+ checkbox, every fit reviewed before it goes public, report 
 2. Open `supabase/schema.sql`, copy everything, paste, and click **Run**. You should see "Success".
 
 This creates all tables, security rules, the founding-member counter, photo storage buckets and live chat.
+3. Then do the same with `supabase/schema_v2_features.sql` (Fit of the Day, Twin Fits, Campus vs Campus, Connect).
 
 ### 3. Connect the website to Supabase
 1. In Supabase: **Project Settings → API**. Copy the **Project URL** and the **anon public** key.
@@ -91,8 +95,9 @@ Log out and back in. You'll see **Admin** in the menu.
 
 ## Daily routine (10 minutes)
 1. **Admin → Fits to review**: approve or reject. Tick "Shot by Fashmeet Studio" for your shoots (gold badge).
-2. **Admin → Reports**: remove content or ban if needed, then close.
-3. **Admin → Studio bookings**: confirm on WhatsApp, collect UPI, then mark confirmed / done.
+2. **Admin → Twin Fits**: approve teams so they join the matchups. On Monday, message last week's top team about their free Twin shoot.
+3. **Admin → Reports**: remove content or ban if needed, then close. Admins only see a private message if someone reported that exact message.
+4. **Admin → Studio bookings**: confirm on WhatsApp, collect UPI, then mark confirmed / done.
 
 ## Things to know
 - **The founding badge** goes automatically to the first 100 accounts, numbered #1 to #100. That includes your own and your partner's accounts.

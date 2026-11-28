@@ -22,6 +22,12 @@
   .react { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; padding: 9px 13px; border-radius: 999px; border: 1.5px solid var(--line-2); background: transparent; color: var(--text); cursor: pointer; min-height: 42px; }
   .piece-row { display: grid; grid-template-columns: 1.3fr 1fr .9fr; gap: 8px; }
   @media (max-width: 760px) { .wall { height: 420px; } .wall-scale { transform: scale(.56); } .piece-row { grid-template-columns: 1fr 1fr; } }
+  .teases { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; perspective: 1200px; }
+  .tease { position: relative; height: 300px; border-radius: 26px; overflow: hidden; border: 2px solid var(--c); text-decoration: none; color: var(--text); transform: rotateY(var(--r)); transition: transform .6s cubic-bezier(.2,.8,.2,1), box-shadow .6s; box-shadow: 0 0 34px color-mix(in srgb, var(--c) 30%, transparent); }
+  .tease:hover, .tease:focus-visible { transform: rotateY(0) translateZ(40px); color: var(--text); }
+  .tease img { width: 100%; height: 100%; object-fit: cover; object-position: center 25%; display: block; }
+  .tease-txt { position: absolute; left: 0; right: 0; bottom: 0; padding: 50px 16px 16px; background: linear-gradient(transparent, rgba(18,10,28,.95)); display: flex; flex-direction: column; gap: 6px; font-size: 18px; }
+  @media (max-width: 760px) { .teases { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 74%; overflow-x: auto; scroll-snap-type: x mandatory; padding: 6px 2px 14px; } .tease { height: 260px; scroll-snap-align: start; transform: rotateY(-8deg); } }
   .wall-scale { position: absolute; inset: 0; transform-style: preserve-3d; }
 </style>
 </head>
@@ -30,20 +36,9 @@
 <main>
   <section class="wrap" id="banners" style="display:flex;flex-direction:column;gap:12px;padding-top:4px"></section>
 
-  <section class="wrap stack" id="twinsSec" style="gap: 20px; padding-top: 24px; padding-bottom: 80px">
+  <section class="wrap stack" id="fitwall" style="gap: 20px; padding-top: 20px; padding-bottom: 80px">
     <div class="between">
-      <div class="stack" style="gap:10px">
-        <span id="foundingTag"></span>
-        <h1 class="h1" style="font-size: clamp(42px, 6vw, 84px)">Your style <span class="serif c-lilac">twins</span></h1>
-      </div>
-      <p class="lead" style="max-width: 420px">People whose Style DNA is closest to yours. Say hi in your tribe room, then meet at the next Circle.</p>
-    </div>
-    <div class="twins" id="twins"></div>
-  </section>
-
-  <section class="wrap stack" id="fitwall" style="gap: 24px; padding-bottom: 96px">
-    <div class="between">
-      <h2 class="h2">The Fit <span class="serif c-lilac">Wall</span></h2>
+      <div class="stack" style="gap:10px"><span id="foundingTag"></span><h1 class="h2">The Fit <span class="serif c-lilac">Wall</span></h1></div>
       <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn lg" id="postBtn">Post your fit</button><a class="btn ghost lg" href="studio.html">Book a pro shoot</a></div>
     </div>
     <div id="filters" style="display:flex;flex-wrap:wrap;gap:10px"></div>
@@ -51,6 +46,21 @@
       <div class="stage wall" id="wall"></div>
       <div class="stack" id="front" style="flex: 1 1 320px; min-width: 0; gap: 14px"></div>
     </div>
+  </section>
+
+  <section class="wrap stack" style="gap: 20px; padding-top: 0; padding-bottom: 80px">
+    <div class="between"><h2 class="h2">This week's <span class="serif c-gold">games</span></h2><a class="btn ghost" href="compete.html">See all</a></div>
+    <div class="teases" id="compete"></div>
+  </section>
+
+  <section class="wrap stack" id="twinsSec" style="gap: 20px; padding-top: 0; padding-bottom: 80px">
+    <div class="between">
+      <div class="stack" style="gap:10px">
+                <h2 class="h2">Your style <span class="serif c-lilac">twins</span></h2>
+      </div>
+      <p class="lead" style="max-width: 420px">People whose Style DNA is closest to yours. Connect, chat 1-on-1 once you both say yes, then meet at the next Circle.</p>
+    </div>
+    <div class="twins" id="twins"></div>
   </section>
 
   <section class="wrap" style="padding-bottom: 96px">

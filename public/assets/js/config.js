@@ -8,7 +8,7 @@ export const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiO
 
 // Your business WhatsApp number: country code + number, no + or spaces.
 // Studio bookings open a WhatsApp chat to this number.
-export const WHATSAPP_NUMBER = '917303610355';
+export const WHATSAPP_NUMBER = '91XXXXXXXXXX';
 
 // Your home campus for the Campus vs Campus tag (shown as a suggestion when posting)
 export const HOME_CAMPUS = 'Manav Rachna';

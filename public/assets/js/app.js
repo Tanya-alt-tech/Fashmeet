@@ -1,4 +1,4 @@
-import { sb, TRIBES, tribe, REACTIONS, KIND_LABELS, $, esc, reducedMotion, renderNav, requireMember, toast, friendlyError, fmtDate, publicUrl, avatarSrc, similarity, processImage, uploadPhoto, piecesHtml, report } from './core.js';
+import { EXAMPLE_FITS, EXAMPLE_TWINS, EXAMPLE_TARGET, fitSrc, istWeek, img, sb, TRIBES, tribe, REACTIONS, KIND_LABELS, $, esc, reducedMotion, renderNav, requireMember, toast, friendlyError, fmtDate, publicUrl, avatarSrc, similarity, processImage, uploadPhoto, piecesHtml, report } from './core.js';
 import { HOME_CAMPUS } from './config.js';
 
 let me;
@@ -10,6 +10,7 @@ async function start() {
   buildFilters();
   loadWall();
   nextCircle();
+  competeTeaser();
   $('#roomChips').innerHTML = TRIBES.map((t) => `<a class="chip" style="color:${t.color};text-decoration:none" href="rooms.html?room=${t.id}">${t.name}</a>`).join('');
   $('#postBtn').onclick = openPost;
 }
@@ -18,9 +19,9 @@ async function start() {
 function banners() {
   const b = [], welcome = new URLSearchParams(location.search).get('welcome');
   if (me.founding_number) $('#foundingTag').innerHTML = `<span class="tag" style="background:transparent;border:1px dashed var(--gold);color:var(--gold);font-size:13px">Founding member #${me.founding_number}</span>`;
-  if (welcome) b.push(`<div class="card" style="padding:16px 20px;border-color:var(--lime)"><b>Welcome to Fashmeet, ${esc(me.display_name.split(' ')[0])}!</b> ${me.founding_number ? `You're founding member #${me.founding_number}. That badge is yours for life.` : ''}</div>`);
-  if (!me.dna || !Object.keys(me.dna).length) b.push(`<div class="card" style="padding:16px 20px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between"><span>Take the 1-minute Style DNA quiz so we can find your style twins.</span><a class="btn pink sm" href="quiz.html">Take the quiz</a></div>`);
-  if (!me.avatar_url) b.push(`<label class="card" style="padding:16px 20px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;cursor:pointer"><span>Add a profile photo so your style twins recognise you at Circles.</span><span class="btn sm">Add photo</span><input type="file" accept="image/*" class="sr-only" id="avatarIn"></label>`);
+  if (welcome) b.push(`<div class="card" style="padding:10px 14px;font-size:14px;border-color:var(--lime)"><b>Welcome to Fashmeet, ${esc(me.display_name.split(' ')[0])}!</b> ${me.founding_number ? `You're founding member #${me.founding_number}. That badge is yours for life.` : ''}</div>`);
+  if (!me.dna || !Object.keys(me.dna).length) b.push(`<div class="card" style="padding:10px 14px;font-size:14px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between"><span>Take the 1-minute Style DNA quiz so we can find your style twins.</span><a class="btn pink sm" href="quiz.html">Take the quiz</a></div>`);
+  if (!me.avatar_url) b.push(`<label class="card" style="padding:10px 14px;font-size:14px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;cursor:pointer"><span>Add a profile photo so your style twins recognise you at Circles.</span><span class="btn sm">Add photo</span><input type="file" accept="image/*" class="sr-only" id="avatarIn"></label>`);
   $('#banners').innerHTML = b.join('');
   const a = $('#avatarIn');
   if (a) a.onchange = async (e) => {
@@ -43,10 +44,18 @@ async function loadTwins() {
   let list = (data || []).map((p) => ({ ...p, pct: hasDna ? similarity(me.dna, p.dna) : 0 }));
   list = hasDna ? list.filter((p) => p.pct > 0).sort((a, b) => b.pct - a.pct) : list.filter((p) => p.tribe && p.tribe === me.tribe).concat(list.filter((p) => p.tribe !== me.tribe));
   list = list.slice(0, 12);
-  if (!list.length) {
-    box.innerHTML = `<div class="card pad stack" style="gap:10px;max-width:520px"><div class="h3">You're early. That's a flex.</div><p style="margin:0;color:var(--muted)">Style twins show up here as more people join. Share the quiz with your friends to fill this up faster.</p><a class="btn sm" style="align-self:flex-start" href="quiz.html">Get the quiz link</a></div>`;
-    return;
-  }
+  // top up with clearly labelled examples until real members fill the row
+  const ex = list.length < 6 ? EXAMPLE_TWINS.map((x) => ({ ...x, pct: hasDna ? similarity(me.dna, x.dna) : 0 })).sort((a, b) => b.pct - a.pct).slice(0, 6 - list.length) : [];
+  const exHtml = ex.map((x) => {
+    const t = tribe(x.tribe);
+    return `<div class="twin" style="border-color:${t.color}33;opacity:.92">
+      <div style="position:relative"><img src="${img(x.img)}" alt="" loading="lazy" style="width:100%;height:260px;object-fit:cover;object-position:center 22%;display:block"><span class="tag" style="position:absolute;top:10px;left:10px;background:rgba(18,10,28,.85);color:var(--text);border:1px solid var(--line-2)">Example</span></div>
+      <div class="stack" style="padding:14px;gap:8px;flex:1">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><span style="font-size:20px;font-weight:800">${x.name}</span><span class="tag" style="background:${t.color};font-size:11px">${t.name}</span></div>
+        <div class="small">${hasDna ? `${x.pct}% same Style DNA · ` : ''}real twins replace examples as people join</div>
+        <a class="btn sm" style="margin-top:auto;background:${t.color}" href="rooms.html?room=${x.tribe}">Find people like ${x.name}</a>
+      </div></div>`;
+  }).join('');
   box.innerHTML = list.map((p) => {
     const t = tribe(p.tribe);
     return `<div class="twin" style="border-color:${t.color}55">
@@ -56,10 +65,10 @@ async function loadTwins() {
         <div class="small">${hasDna ? `${p.pct}% same Style DNA` : '@' + esc(p.handle)}${p.city ? ' · ' + esc(p.city) : ''}</div>
         <div style="display:flex;gap:8px;margin-top:auto">
           <a class="btn ghost sm" style="flex:1" href="profile.html?u=${encodeURIComponent(p.handle)}">Profile</a>
-          <a class="btn sm" style="flex:1;background:${t.color}" href="rooms.html?room=${p.tribe || 'street'}">Say hi</a>
+          <a class="btn sm" style="flex:1;background:${t.color}" href="connect.html?with=${encodeURIComponent(p.handle)}">Connect</a>
         </div>
       </div></div>`;
-  }).join('');
+  }).join('') + exHtml;
 }
 
 // ---------------- FIT WALL ----------------
@@ -80,6 +89,11 @@ async function loadWall() {
   const { data, error } = await q;
   if (error) { $('#wall').innerHTML = `<div class="pad small">${esc(friendlyError(error))}</div>`; $('#front').innerHTML = ''; return; }
   posts = data || [];
+  const realApproved = posts.filter((p) => p.status === 'approved').length;
+  if (realApproved < EXAMPLE_TARGET) {
+    const ex = EXAMPLE_FITS.filter((x) => filter === 'all' || x.tribe === filter);
+    posts = posts.concat(ex.slice(0, Math.max(0, EXAMPLE_TARGET - posts.length)));
+  }
   renderWall();
 }
 function renderWall() {
@@ -91,13 +105,13 @@ function renderWall() {
   }
   wall.style.height = '';
   if (n < 4) {
-    wall.innerHTML = `<div class="wall-grid">${posts.map((p, i) => `<button data-i="${i}" style="border-color:${i === idx ? tribe(p.tribe).color : 'var(--line)'}"><img src="${esc(publicUrl('fits', p.image_path))}" alt="${esc(tribe(p.tribe).name)} fit" loading="lazy"></button>`).join('')}</div>`;
+    wall.innerHTML = `<div class="wall-grid">${posts.map((p, i) => `<button data-i="${i}" style="border-color:${i === idx ? tribe(p.tribe).color : 'var(--line)'}"><img src="${esc(fitSrc(p))}" alt="${esc(tribe(p.tribe).name)} fit" loading="lazy"></button>`).join('')}</div>`;
     wall.onclick = (e) => { const b = e.target.closest('[data-i]'); if (b) { idx = +b.dataset.i; wallHold = true; renderWall(); } };
     renderFront(); return;
   }
   const step = 360 / n, radius = Math.max(340, Math.round(130 / Math.tan(Math.PI / n)));
   wall.innerHTML = `<div class="wall-scale"><div class="wall-cam" style="transform:translateZ(${-radius + 80}px) rotateX(-4deg)"><div class="ring" id="wallRing" style="left:0;top:0">
-    ${posts.map((p, i) => `<div class="ring-card" data-i="${i}" style="transform:rotateY(${i * step}deg) translateZ(${radius}px)"><img src="${esc(publicUrl('fits', p.image_path))}" alt="" loading="lazy" draggable="false">${p.status === 'pending' ? '<span class="tag" style="position:absolute;top:10px;left:10px;background:var(--gold)">In review</span>' : ''}${p.is_studio ? '<span class="tag" style="position:absolute;bottom:10px;left:10px;background:var(--gold)">Shot by Fashmeet Studio</span>' : ''}</div>`).join('')}
+    ${posts.map((p, i) => `<div class="ring-card" data-i="${i}" style="transform:rotateY(${i * step}deg) translateZ(${radius}px)"><img src="${esc(fitSrc(p))}" alt="" loading="lazy" draggable="false">${p.status === 'pending' ? '<span class="tag" style="position:absolute;top:10px;left:10px;background:var(--gold)">In review</span>' : ''}${p.is_studio ? '<span class="tag" style="position:absolute;bottom:10px;left:10px;background:var(--gold)">Shot by Fashmeet Studio</span>' : ''}</div>`).join('')}
   </div></div></div>
   <div style="position:absolute;right:16px;bottom:16px;display:flex;gap:8px">
     <button class="icon-btn" id="wPrev" aria-label="Previous fit"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
@@ -127,6 +141,21 @@ function renderFront() {
   const t = tribe(p.tribe), mine = p.user_id === me.id, a = p.author || {};
   const counts = [0, 0, 0]; let my = -1;
   (p.reactions || []).forEach((r) => { counts[r.kind]++; if (r.user_id === me.id) my = r.kind; });
+  if (p.example) {
+    const lk = (globalThis.__fmLocal ||= {});
+    $('#front').innerHTML = `
+      <div style="display:flex;gap:10px;align-items:center"><img class="avatar" src="assets/img/favicon.svg" alt="" style="width:44px;height:44px;border:2px solid ${t.color}"><span><b>Example fit</b><br><span class="small">Real member fits take these spots as people post</span></span></div>
+      <div><span class="tag" style="background:${t.color}">${t.name}</span></div>
+      <div style="font-size:22px;font-weight:800;line-height:1.15">${esc(p.caption)}</div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px">${REACTIONS.map((r, i) => `<button class="react" data-lr="${i}" style="${lk[p.id] === i ? `background:${t.color};color:var(--ink);border-color:${t.color}` : ''}">${r}</button>`).join('')}</div>
+      <div class="card" style="padding:12px 14px"><div style="font-size:14px;font-weight:800;margin-bottom:2px">Steal the look</div>${piecesHtml(p.pieces || [])}</div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn sm" id="takeSpot">Post yours and take this spot</button><a href="studio.html" class="c-gold" style="align-self:center;font-weight:600;font-size:13px">Want it to look pro? Book a shoot →</a></div>`;
+    $('#front').onclick = (e) => {
+      const b = e.target.closest('[data-lr]'); if (b) { const k = +b.dataset.lr; lk[p.id] = lk[p.id] === k ? -1 : k; renderFront(); }
+      if (e.target.id === 'takeSpot') openPost();
+    };
+    return;
+  }
   $('#front').innerHTML = `
     <a href="profile.html?u=${encodeURIComponent(a.handle || '')}" style="display:flex;gap:10px;align-items:center;text-decoration:none;color:var(--text)">
       <img class="avatar" src="${esc(avatarSrc(a))}" alt="" style="width:44px;height:44px;border:2px solid ${t.color}">
@@ -169,7 +198,7 @@ function openPost() {
       <input type="file" accept="image/*" id="pfile" class="sr-only" required></label>
     <label class="field">Tribe<select class="input" name="tribe">${TRIBES.map((t) => `<option value="${t.id}" ${t.id === (me.tribe || 'street') ? 'selected' : ''}>${t.name}</option>`).join('')}</select></label>
     <label class="field">Caption (optional)<input class="input" name="caption" maxlength="200" placeholder="Thrifted the jacket for ₹300 😮"></label>
-    <label class="field">Campus (for Campus vs Campus, optional)<input class="input" name="campus" maxlength="60" value="${esc(HOME_CAMPUS)}"></label>
+    <label class="field">Campus (for Campus vs Campus, optional)<input class="input" name="campus" maxlength="60" value="${esc(me.campus || HOME_CAMPUS)}"></label>
     <div class="stack" style="gap:8px"><div style="font-size:14px;font-weight:600">Steal the look (optional)</div><div id="pieces" class="stack" style="gap:10px"></div>
       <button type="button" class="btn ghost sm" id="addPiece" style="align-self:flex-start">+ Add a piece</button></div>
     <div class="error" id="err" hidden></div>
@@ -211,6 +240,24 @@ function openPost() {
       filter = 'all'; idx = 0; turns = 0; loadWall();
     } catch (err) { const el = $('#err'); el.textContent = friendlyError(err); el.hidden = false; btn.disabled = false; btn.textContent = 'Post for review'; }
   };
+}
+
+// ---------------- compete teaser: three tilted 3D cards ----------------
+async function competeTeaser() {
+  const [{ data: crown }, { count: teams }] = await Promise.all([
+    sb.rpc('fotd_crown'),
+    sb.from('twin_entries').select('id', { count: 'exact', head: true }).eq('status', 'approved').eq('week', istWeek())
+  ]);
+  let crownImg = img(EXAMPLE_FITS[Math.floor(Date.now() / 86400e3) % EXAMPLE_FITS.length].img), crownLine = 'Vote for tomorrow\u2019s crown';
+  const cid = crown && crown[0] && crown[0].post_id;
+  if (cid) { const { data: p } = await sb.from('posts').select('image_path, author:profiles!posts_user_id_fkey(display_name)').eq('id', cid).maybeSingle(); if (p) { crownImg = publicUrl('fits', p.image_path); crownLine = `${esc(p.author?.display_name || 'A member')} wears today\u2019s crown`; } }
+  const cards = [
+    ['compete.html#fotd', 'Fit of the Day', crownLine, crownImg, 'var(--gold)', -10],
+    ['compete.html#twins', 'Twin Fits Challenge', teams ? `${teams} team${teams === 1 ? '' : 's'} battling this week` : 'Enter with your twin. Win a free shoot', img('pair-3'), 'var(--pink)', 0],
+    ['compete.html#campus', 'Campus vs Campus', `Rep ${esc(me.campus || HOME_CAMPUS)}`, img('street-5'), 'var(--teal)', 10]
+  ];
+  $('#compete').innerHTML = cards.map(([h, t, line, src, c, r]) => `<a class="tease" href="${h}" style="--r:${r}deg;--c:${c}">
+    <img src="${esc(src)}" alt="" loading="lazy"><span class="tease-txt"><span class="eyebrow" style="color:${c}">${t}</span><b>${line}</b></span></a>`).join('');
 }
 
 // ---------------- next Circle ----------------

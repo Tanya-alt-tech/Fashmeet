@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compete · Fashmeet</title>
+<meta name="theme-color" content="#120A1C">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/style.css">
+<style>
+  .jump { display: flex; gap: 10px; flex-wrap: wrap; }
+  section[id] { scroll-margin-top: 16px; }
+
+  /* Fit of the Day: crowned card on a turning plinth */
+  .crown-stage { height: 560px; perspective: 1400px; display: flex; align-items: center; justify-content: center; background: radial-gradient(ellipse at 50% 85%, rgba(255,178,63,.28), transparent 60%), var(--ink-3); }
+  .plinth { position: relative; transform-style: preserve-3d; animation: sway 9s ease-in-out infinite; }
+  .plinth .card3d { width: 260px; height: 360px; border-radius: 26px; overflow: hidden; border: 4px solid var(--gold); box-shadow: 0 0 80px rgba(255,178,63,.55); transform: translateZ(40px); background: var(--ink-2); }
+  .plinth .card3d img { width: 100%; height: 100%; object-fit: cover; object-position: center 22%; display: block; max-width: none; }
+  .plinth .base { position: absolute; left: 50%; bottom: -44px; width: 340px; height: 70px; margin-left: -170px; border-radius: 50%; background: radial-gradient(ellipse, rgba(255,178,63,.7), rgba(255,79,139,.25) 45%, transparent 70%); transform: translateZ(-30px); animation: glowPulse 4s ease-in-out infinite; }
+  @keyframes glowPulse { 0%,100% { opacity: .7; } 50% { opacity: 1; } }
+  .crown { position: absolute; left: 50%; top: -62px; margin-left: -34px; transform: translateZ(90px); animation: bob 3s ease-in-out infinite; filter: drop-shadow(0 0 18px #FFB23F); }
+  @keyframes sway { 0%,100% { transform: rotateX(-6deg) rotateY(-22deg); } 50% { transform: rotateX(-2deg) rotateY(22deg); } }
+  @keyframes bob { 0%,100% { transform: translateZ(90px) translateY(0) rotate(-6deg); } 50% { transform: translateZ(90px) translateY(-12px) rotate(6deg); } }
+
+  /* voting coverflow */
+  .flow { height: 400px; perspective: 1200px; touch-action: pan-y; }
+  .flow-card { position: absolute; left: 50%; top: 50%; width: 220px; height: 300px; margin: -150px 0 0 -110px; border-radius: 22px; overflow: hidden; border: 3px solid var(--line); background: var(--ink-2); transition: transform .7s cubic-bezier(.2,.8,.2,1), opacity .7s, border-color .4s, box-shadow .4s; cursor: pointer; padding: 0; }
+  .flow-card img { width: 100%; height: 100%; object-fit: cover; object-position: center 22%; display: block; max-width: none; pointer-events: none; }
+  .flow-card .voted { position: absolute; top: 10px; right: 10px; }
+
+  /* Twin Fits head-to-head */
+  .versus { height: 470px; perspective: 1300px; display: flex; align-items: center; justify-content: center; gap: 40px; background: radial-gradient(ellipse at 50% 50%, rgba(255,79,139,.22), transparent 60%), var(--ink-3); }
+  .vs-card { position: relative; width: 250px; height: 340px; border-radius: 24px; overflow: hidden; border: 3px solid var(--line-2); background: var(--ink-2); cursor: pointer; padding: 0; transition: transform .7s cubic-bezier(.2,.8,.2,1), opacity .6s, box-shadow .4s, border-color .4s; color: var(--text); }
+  .vs-card img { width: 100%; height: 100%; object-fit: cover; object-position: center 25%; display: block; max-width: none; pointer-events: none; }
+  .vs-card .nm { position: absolute; left: 0; right: 0; bottom: 0; padding: 40px 14px 14px; background: linear-gradient(transparent, rgba(18,10,28,.95)); font-weight: 800; font-size: 20px; text-align: left; }
+  .vs-a { transform: rotateY(22deg) translateZ(-20px); } .vs-b { transform: rotateY(-22deg) translateZ(-20px); }
+  .vs-card:hover, .vs-card:focus-visible { border-color: var(--pink); box-shadow: 0 0 50px rgba(255,79,139,.5); }
+  .vs-card.win { transform: rotateY(0) translateZ(120px) scale(1.04); border-color: var(--lime); box-shadow: 0 0 70px rgba(200,245,58,.6); }
+  .vs-card.lose { transform: rotateY(0) translateZ(-260px) rotateX(30deg); opacity: .15; }
+  .vs-badge { position: absolute; left: 50%; top: 50%; width: 82px; height: 82px; margin: -41px 0 0 -41px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 30px; background: var(--pink); color: var(--ink); box-shadow: 0 0 40px var(--pink); animation: pulse 2.4s ease-in-out infinite; z-index: 2; pointer-events: none; }
+  @keyframes pulse { 0%,100% { transform: scale(1) rotate(-8deg); } 50% { transform: scale(1.12) rotate(8deg); } }
+  .board-row { display: grid; grid-template-columns: 34px 56px 1fr auto; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 16px; background: var(--ink-2); border: 1px solid var(--line); }
+  .board-row img { width: 56px; height: 70px; object-fit: cover; border-radius: 10px; max-width: none; }
+
+  /* Campus vs Campus podium */
+  .podium { height: 420px; perspective: 1100px; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 50px; }
+  .pod-scene { display: flex; gap: 22px; align-items: flex-end; transform-style: preserve-3d; animation: podSway 10s ease-in-out infinite; }
+  @keyframes podSway { 0%,100% { transform: rotateX(-14deg) rotateY(-18deg); } 50% { transform: rotateX(-14deg) rotateY(18deg); } }
+  .pillar { position: relative; width: 120px; transform-style: preserve-3d; --d: 60px; }
+  .pillar .front { position: absolute; inset: 0; border-radius: 4px 4px 0 0; display: flex; flex-direction: column; align-items: center; padding-top: 14px; color: var(--ink); font-weight: 800; transform: translateZ(calc(var(--d) / 2)); }
+  .pillar .top { position: absolute; left: 0; top: 0; width: 100%; height: var(--d); transform-origin: top center; transform: translateZ(calc(var(--d) / 2)) rotateX(-90deg); filter: brightness(1.3); }
+  .pillar .side { position: absolute; top: 0; left: 100%; width: var(--d); height: 100%; transform-origin: left center; transform: translateZ(calc(var(--d) / 2)) rotateY(90deg); filter: brightness(.65); }
+  .pillar .label { position: absolute; bottom: 100%; left: -24px; right: -24px; text-align: center; margin-bottom: 30px; transform: translateZ(calc(var(--d) / 2)); color: var(--text); font-weight: 800; font-size: 15px; line-height: 1.15; }
+  .pillar .grow-in { animation: rise .9s cubic-bezier(.2,.8,.2,1) both; }
+
+  @media (max-width: 760px) {
+    .crown-stage { height: 470px; } .plinth { scale: .86; }
+    .versus { height: 380px; gap: 10px; } .vs-card { width: 46%; max-width: 170px; height: 250px; } .vs-card .nm { font-size: 15px; } .vs-a { transform: rotateY(16deg); } .vs-b { transform: rotateY(-16deg); }
+    .vs-badge { width: 58px; height: 58px; margin: -29px 0 0 -29px; font-size: 22px; }
+    .flow { height: 340px; } .flow-card { width: 180px; height: 250px; margin: -125px 0 0 -90px; }
+    .podium { height: 360px; } .pillar { width: 88px; --d: 44px; } .pod-scene { gap: 14px; }
+  }
+</style>
+</head>
+<body>
+<header id="nav"></header>
+<main>
+  <section class="wrap stack" style="gap:14px;padding-top:8px;padding-bottom:28px">
+    <div class="eyebrow c-pink">Compete</div>
+    <h1 class="h2">Who went <span class="serif c-gold">hardest?</span></h1>
+    <p class="lead">Three games, all voted by the community. Win badges, a free Studio shoot, and bragging rights for your campus.</p>
+    <div class="jump"><a class="chip" style="color:var(--gold)" href="#fotd">Fit of the Day</a><a class="chip" style="color:var(--pink)" href="#twins">Twin Fits Challenge</a><a class="chip" style="color:var(--teal)" href="#campus">Campus vs Campus</a></div>
+  </section>
+
+  <section class="wrap stack" id="fotd" style="gap:22px;padding-bottom:88px">
+    <div class="between">
+      <div class="stack" style="gap:8px"><div class="eyebrow c-gold">Fit of the Day</div><h2 class="h2" style="font-size:clamp(34px,4.4vw,60px)">Today's <span class="serif c-gold">crown</span></h2></div>
+      <div class="small" id="crownClock" style="font-size:14px"></div>
+    </div>
+    <div class="row" style="gap:28px;align-items:stretch">
+      <div class="stage crown-stage grow" id="crownStage"></div>
+      <div class="stack grow" id="crownInfo" style="gap:14px;justify-content:center"></div>
+    </div>
+    <div class="stack" style="gap:12px;margin-top:20px">
+      <div class="between" style="align-items:baseline"><div class="h3">Vote for tomorrow's crown</div><div class="small">One vote a day. You can change it until midnight.</div></div>
+      <div class="stage flow" id="flow"></div>
+      <div id="flowInfo" class="stack" style="gap:10px;align-items:center;text-align:center"></div>
+    </div>
+  </section>
+
+  <section class="wrap stack" id="twins" style="gap:22px;padding-bottom:88px">
+    <div class="between">
+      <div class="stack" style="gap:8px"><div class="eyebrow c-pink">Twin Fits Challenge</div><h2 class="h2" style="font-size:clamp(34px,4.4vw,60px)">Match fits. <span class="serif c-pink">Go head to head.</span></h2></div>
+      <div class="stack" style="gap:8px;align-items:flex-end"><button class="btn pink lg" id="enterBtn">Enter with your twin</button><div class="small" id="twinClock"></div></div>
+    </div>
+    <p class="lead" style="max-width:720px">Pick a friend, pick a team name, post your matching fit. Everyone votes in head-to-head matchups. The team with the most wins on Sunday night gets a <b style="color:var(--gold)">free Twin Studio shoot (worth ₹399)</b> and gets crowned at the next Twin Fits Night Circle.</p>
+    <div id="myEntry"></div>
+    <div class="row" style="gap:28px;align-items:flex-start">
+      <div class="stack grow" style="flex:1 1 560px;gap:12px">
+        <div class="stage versus" id="versus"></div>
+        <div class="small" id="vsNote" style="text-align:center"></div>
+      </div>
+      <div class="stack grow" style="flex:1 1 320px;gap:10px">
+        <div class="h3">This week's leaderboard</div>
+        <div class="stack" id="board" style="gap:8px"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap stack" id="campus" style="gap:22px;padding-bottom:110px">
+    <div class="between">
+      <div class="stack" style="gap:8px"><div class="eyebrow c-teal">Campus vs Campus</div><h2 class="h2" style="font-size:clamp(34px,4.4vw,60px)">Which campus <span class="serif c-teal">dresses best?</span></h2></div>
+      <div class="small" id="campusMonth" style="font-size:14px"></div>
+    </div>
+    <p class="lead" style="max-width:720px">Every approved fit tagged with a campus scores 10 points, and every reaction on it scores 1. The board resets on the 1st of each month. The member who posts the most fits for the top campus is that month's Campus MVP.</p>
+    <div class="row" style="gap:28px;align-items:stretch">
+      <div class="stage podium grow" id="podium" style="flex:1 1 560px"></div>
+      <div class="stack grow" style="flex:1 1 320px;gap:14px">
+        <form class="card pad stack" id="repForm" style="gap:10px">
+          <div class="h3" style="font-size:22px">Rep your campus</div>
+          <label class="field">Your campus<input class="input" name="campus" maxlength="60" id="repIn" placeholder="e.g. Manav Rachna"></label>
+          <button class="btn teal" type="submit">Save</button>
+          <div class="small" id="mvpNote">Your fits will be tagged with this campus by default.</div>
+        </form>
+        <div class="stack" id="campusList" style="gap:8px"></div>
+      </div>
+    </div>
+  </section>
+</main>
+<div class="modal hidden" id="enterModal" role="dialog" aria-modal="true" aria-label="Enter Twin Fits"></div>
+<script type="module" src="assets/js/compete.js"></script>
+</body>
+</html>

@@ -1,4 +1,4 @@
-import { sb, TRIBES, $, esc, img, isMobile, reducedMotion, renderNav, fmtDate, piecesHtml, getSession } from './core.js';
+import { sb, TRIBES, tribe, EXAMPLE_FITS, $, esc, img, isMobile, renderNav, fmtDate, piecesHtml, getSession } from './core.js';
 
 renderNav('public');
 
@@ -56,12 +56,32 @@ $('#steps').innerHTML = STEPS.map(([c, t, d], i) => `
     <div style="font-size:15px;line-height:1.55;color:var(--muted)">${d}</div>
   </div>`).join('');
 
+// ---------------- FIT WALL PREVIEW ----------------
+const PW = EXAMPLE_FITS.slice(0, 12), pwRing = $('#pwallRing'), pwStep = 360 / PW.length;
+const pwRadius = Math.max(340, Math.round(130 / Math.tan(Math.PI / PW.length)));
+pwRing.parentElement.style.transform = `translateZ(${-pwRadius + 80}px) rotateX(-4deg)`;
+pwRing.innerHTML = PW.map((p, i) => `<div class="ring-card" style="transform:rotateY(${i * pwStep}deg) translateZ(${pwRadius}px)"><img src="${img(p.img)}" alt="" loading="lazy"></div>`).join('');
+let pw = 0;
+function pwShow() {
+  const i = ((pw % PW.length) + PW.length) % PW.length, p = PW[i], t = tribe(p.tribe);
+  pwRing.style.transform = `rotateY(${-pw * pwStep}deg)`;
+  [...pwRing.children].forEach((c, k) => { const on = k === i, col = tribe(PW[k].tribe).color; c.style.borderColor = on ? col : 'var(--line)'; c.style.boxShadow = on ? `0 0 60px ${col}` : 'none'; });
+  $('#pfront').innerHTML = `<div><span class="tag" style="background:${t.color}">${t.name}</span></div>
+    <div class="h3" style="font-size:28px">${esc(p.caption)}</div>
+    <div class="card" style="padding:12px 14px"><div style="font-size:14px;font-weight:800;margin-bottom:2px">Steal the look</div>${piecesHtml(p.pieces)}</div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn lg" href="signup.html">Post your fit</a><a class="btn ghost lg" href="quiz.html">Find my tribe</a></div>`;
+}
+pwShow();
+
 // ---------------- INSIDE THE APP (flip cards) ----------------
 const INSIDE = [
   ['The Fit Wall', 'Post your fits, get reactions that mean something, and steal the look.', '#C8F53A', 'street-2'],
   ['Tribe rooms', 'Live group chats for every tribe. Plan who’s going to the next Circle.', '#B8A1FF', 'pair-3'],
-  ['Style twins', 'Your closest Style DNA matches, ready to meet at a Circle.', '#FF4F8B', 'afro-1'],
-  ['Founding badge', 'The first 100 members keep it for life. It shows on your profile.', '#FFB23F', 'gold-3']
+  ['Style twins + Connect', 'Your closest Style DNA matches. Connect, and once you both say yes, chat 1-on-1.', '#FF4F8B', 'afro-1'],
+  ['Fit of the Day', 'Vote every day. The most-voted fit wears the crown tomorrow.', '#FFB23F', 'gold-3'],
+  ['Twin Fits Challenge', 'Match fits with a friend, name your team, win head-to-head votes and a free shoot.', '#B8A1FF', 'pair-1'],
+  ['Campus vs Campus', 'Every fit scores for your campus. Top campus each month takes the crown.', '#3FE0C0', 'street-5'],
+  ['Founding badge', 'The first 100 members keep it for life. It shows on your profile.', '#FFB23F', 'gold-1']
 ];
 $('#inside-grid').innerHTML = INSIDE.map(([t, d, c, im]) => `
   <div class="flip" tabindex="0">
@@ -84,14 +104,7 @@ const mob = isMobile();
 let seed = 11;
 const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
 const field = (n, spread, tint) => Array.from({ length: n }, () => `${Math.round((rnd() - .5) * spread)}px ${Math.round((rnd() - .5) * spread)}px 0 ${rnd() < .1 ? 1 : 0}px rgba(${rnd() < .15 ? tint : '255,255,255'},${(.3 + rnd() * .7).toFixed(2)})`).join(',');
-const LOOKS = {
-  street: [['Oversized hoodie', 'Online store', 'online'], ['Cargo pants', 'Thrift stall', 'thrift'], ['Chunky sneakers', 'Online store', 'online']],
-  y2k: [['Baby tee', 'Thrift stall', 'thrift'], ['Low-rise wide jeans', 'Online store', 'online'], ['Studded belt', 'Local maker', 'local']],
-  old: [['Cable knit', 'Thrift stall', 'thrift'], ['Pleated trousers', 'Local tailor', 'local'], ['Penny loafers', 'Online store', 'online']],
-  afro: [['Print shirt', 'Local designer', 'local'], ['Wide trousers', 'Local tailor', 'local'], ['Wooden bangle', 'Local maker', 'local']],
-  thrift: [['Vintage leather jacket', 'Thrift stall', 'thrift'], ['Headscarf', 'Thrift stall', 'thrift'], ['Crochet bag', 'Local maker', 'local']],
-  gold: [['Layered chains', 'Local maker', 'local'], ['Coin belt', 'Thrift stall', 'thrift'], ['Leopard denim', 'Online store', 'online']]
-};
+const LOOKS = Object.fromEntries(Object.entries(EXAMPLE_FITS.reduce((m, f) => (m[f.tribe] ||= f.pieces.map((p) => [p.piece, p.source, p.kind]), m), {})));
 const FLOAT_IMGS = { street: ['street-3', 'street-5', 'street-10'], y2k: ['y2k-2', 'y2k-3', 'y2k-5'], old: ['old-2', 'old-6', 'old-8'], afro: ['afro-1', 'afro-3', 'afro-4'], thrift: ['thrift-2', 'thrift-3', 'thrift-4'], gold: ['gold-1', 'gold-3', 'gold-5'] };
 let html = `<div style="position:absolute;width:1px;height:1px;border-radius:50%;transform:translateZ(-1100px);box-shadow:${field(mob ? 110 : 260, 3400, '184,161,255')}"></div>
 <div style="position:absolute;width:2px;height:2px;border-radius:50%;transform:translateZ(-500px);box-shadow:${field(mob ? 50 : 120, 2000, '63,224,192')}"></div>`;
@@ -188,7 +201,7 @@ const io = new IntersectionObserver((es) => es.forEach((en) => {
   visible[en.target.id] = en.isIntersecting;
   if (en.target === gal) spin.style.animationPlayState = en.isIntersecting ? '' : 'paused';
 }), { rootMargin: '120px' });
-io.observe(gal); io.observe(stage);
+io.observe(gal); io.observe(stage); io.observe($('#pwall'));
 
 // ---------------- STYLE CIRCLES (live from the database) ----------------
 const cover = $('#cover'), coverCtl = $('#coverCtl');
@@ -265,6 +278,7 @@ applyCam();
 setInterval(() => {
   if (document.hidden) return;
   if (visible.heroStage && !hold) setTribe(sel + 1);
+  if (visible.pwall) { pw++; pwShow(); }
   if (visible.cover && !evHold && events.length > 1) { ev = (ev + 1) % events.length; layoutCover(); }
 }, 3200);
 window.addEventListener('resize', () => { applyCam(); if (events.length) layoutCover(); });

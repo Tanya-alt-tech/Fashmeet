@@ -29,7 +29,10 @@ async function open(id) {
   if (error) { box.innerHTML = `<div class="small">${esc(friendlyError(error))}</div>`; return; }
   (data || []).forEach((m) => { if (m.author) people[m.user_id] = m.author; });
   const list = (data || []).reverse();
-  box.innerHTML = list.length ? list.map(msgHtml).join('') : `<div class="small" style="text-align:center;margin:auto">Nobody's talked in ${esc(tribe(id).name)} yet. Say hi and break the ice.</div>`;
+  box.innerHTML = list.length ? list.map(msgHtml).join('') : `<div class="small card pad stack" style="margin:auto;gap:10px;text-align:center;max-width:440px;color:var(--text)">
+    <div class="h3" style="font-size:22px">Welcome to the ${esc(tribe(id).name)} room</div>
+    <div style="color:var(--muted)">You're one of the first here. Start it off:</div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center">${['Show me your favourite fit this week', 'Best place to thrift near campus?', 'Who\'s coming to the launch Circle?'].map((q) => `<button class="chip" data-q="${esc(q)}" style="color:${tribe(id).color}">${esc(q)}</button>`).join('')}</div></div>`;
   box.scrollTop = box.scrollHeight;
   channel = sb.channel('room-' + id)
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `room=eq.${id}` }, async ({ new: m }) => {
@@ -72,6 +75,7 @@ async function send(e) {
 }
 
 async function onMsgClick(e) {
+  const q = e.target.closest('[data-q]'); if (q) { $('#body').value = q.dataset.q; $('#body').focus(); return; }
   const del = e.target.closest('[data-del]'), rep = e.target.closest('[data-rep]');
   if (rep) report('message', rep.dataset.rep);
   if (del && confirm('Delete this message?')) {

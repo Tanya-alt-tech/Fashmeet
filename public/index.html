@@ -42,6 +42,11 @@
     .cover-card { width: min(340px, calc(100vw - 60px)); margin-left: calc(min(340px, calc(100vw - 60px)) / -2); }
   }
   .hero-ring-scale { position: absolute; inset: 0; transform-style: preserve-3d; }
+  .pwall { flex: 1 1 620px; min-width: 0; height: 520px; perspective: 1500px; }
+  .pwall-scale { position: absolute; inset: 0; transform-style: preserve-3d; }
+  .pwall-cam { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform-style: preserve-3d; transform: translateZ(-420px) rotateX(-4deg); }
+  .pwall .ring-card { width: 230px; height: 320px; margin: -160px 0 0 -115px; border: 3px solid var(--line); transition: border-color .6s, box-shadow .6s; }
+  @media (max-width: 760px) { .pwall { height: 420px; } .pwall-scale { transform: scale(.56); } }
 </style>
 </head>
 <body>
@@ -111,6 +116,24 @@
       <p class="lead">Fly through a living galaxy of styles. People cluster by tribe, and your style twins glow brighter. Zoom in and tap a fit to see it up close.</p>
       <p style="margin:0">Now glowing: <b id="galTribe"></b></p>
     </div>
+  </div>
+</section>
+
+<!-- FIT WALL PREVIEW -->
+<section id="fitwall" class="wrap stack" style="gap: 24px; padding-bottom: 100px">
+  <div class="between">
+    <div class="stack" style="gap: 12px">
+      <div class="eyebrow c-lilac">The Fit Wall</div>
+      <h2 class="h2">Fits that make you <span class="serif c-lilac">look twice.</span></h2>
+    </div>
+    <p class="lead" style="max-width: 420px">Post your fit, get reactions that mean something, and let people steal the look. Sign up and yours takes a spot on the wall.</p>
+  </div>
+  <div class="row" style="gap: 28px; align-items: stretch">
+    <div class="stage pwall" id="pwall" aria-hidden="true">
+      <div class="pwall-scale"><div class="pwall-cam"><div class="ring" id="pwallRing" style="left:0;top:0"></div></div></div>
+      <div class="small" style="position:absolute;left:16px;bottom:16px;background:rgba(18,10,28,.8);padding:8px 14px;border-radius:999px">Example fits · members' fits take their spots</div>
+    </div>
+    <div class="stack" id="pfront" style="flex: 1 1 300px; min-width: 0; gap: 14px"></div>
   </div>
 </section>
 

@@ -19,6 +19,55 @@ export const REACTIONS = ['Hard fit', 'Need the details', 'Inspired'];
 export const KIND_COLORS = { thrift: '#FF4F8B', local: '#3FE0C0', online: '#FFB23F' };
 export const KIND_LABELS = { thrift: 'Thrift find', local: 'Local maker / designer', online: 'Online store' };
 
+// ---------- example content: fills empty spots until real members post ----------
+// Real posts always come first; examples only top the wall up to EXAMPLE_TARGET.
+export const EXAMPLE_TARGET = 12;
+export const TRIBE_LOOKS = {
+  street: [['Oversized hoodie', 'Online store', 'online'], ['Cargo pants', 'Thrift stall', 'thrift'], ['Chunky sneakers', 'Online store', 'online']],
+  y2k: [['Baby tee', 'Thrift stall', 'thrift'], ['Low-rise wide jeans', 'Online store', 'online'], ['Studded belt', 'Local maker', 'local']],
+  old: [['Cable knit', 'Thrift stall', 'thrift'], ['Pleated trousers', 'Local tailor', 'local'], ['Penny loafers', 'Online store', 'online']],
+  afro: [['Print shirt', 'Local designer', 'local'], ['Wide trousers', 'Local tailor', 'local'], ['Wooden bangle', 'Local maker', 'local']],
+  thrift: [['Vintage leather jacket', 'Thrift stall', 'thrift'], ['Headscarf', 'Thrift stall', 'thrift'], ['Crochet bag', 'Local maker', 'local']],
+  gold: [['Layered chains', 'Local maker', 'local'], ['Coin belt', 'Thrift stall', 'thrift'], ['Leopard denim', 'Online store', 'online']]
+};
+const EX = [
+  ['street-2', 'street', 'Oversized knit, wide cargos'], ['thrift-3', 'thrift', 'Leather weather'], ['afro-2', 'afro', 'Print on print'],
+  ['y2k-1', 'y2k', 'Cyber fairy era'], ['old-6', 'old', 'Knit over the shoulders'], ['gold-2', 'gold', 'More is more'],
+  ['street-5', 'street', 'Coffee run fit'], ['afro-4', 'afro', 'Mudcloth Monday'], ['thrift-1', 'thrift', 'Star-patch jeans, market find'],
+  ['y2k-5', 'y2k', 'Plaid and balloon jeans'], ['old-8', 'old', 'Café stripes'], ['gold-3', 'gold', 'Stacked crosses'],
+  ['street-10', 'street', 'Red boots, no notes'], ['afro-1', 'afro', 'Patchwork gown'], ['thrift-2', 'thrift', 'Keychain chaos'],
+  ['y2k-2', 'y2k', 'Low rise is back'], ['old-2', 'old', 'Quiet luxury'], ['afro-5', 'afro', 'Deer shirt, pleated trousers']
+];
+export const EXAMPLE_FITS = EX.map(([im, t, caption], i) => ({
+  id: 'ex-' + i, example: true, img: im, tribe: t, caption, status: 'approved', reactions: [],
+  pieces: TRIBE_LOOKS[t].map(([piece, source, kind]) => ({ piece, source, kind, url: '' })),
+  author: { display_name: 'Fashmeet', handle: '', tribe: t }
+}));
+export const EXAMPLE_TWINS = [
+  { name: 'Zara', tribe: 'thrift', img: 'thrift-3', dna: { thrift: 62, y2k: 18, gold: 12, street: 8 } },
+  { name: 'Kudzi', tribe: 'afro', img: 'afro-4', dna: { afro: 70, street: 20, gold: 10 } },
+  { name: 'Leo', tribe: 'old', img: 'old-6', dna: { old: 75, street: 15, thrift: 10 } },
+  { name: 'Amara', tribe: 'gold', img: 'gold-2', dna: { gold: 60, thrift: 25, afro: 15 } },
+  { name: 'Ren', tribe: 'street', img: 'street-2', dna: { street: 80, y2k: 20 } },
+  { name: 'Nia', tribe: 'y2k', img: 'y2k-5', dna: { y2k: 55, thrift: 30, street: 15 } }
+];
+export function fitSrc(p) { return p.example ? img(p.img) : publicUrl('fits', p.image_path); }
+// example Twin Fits teams, shown until two real teams are approved this week
+export const EXAMPLE_TEAMS = [
+  { id: 'xt-0', example: true, team_name: 'Drip Diplomats', img: 'pair-1' }, { id: 'xt-1', example: true, team_name: 'Thrift Twins', img: 'pair-2' },
+  { id: 'xt-2', example: true, team_name: 'Gold Rush', img: 'pair-3' }, { id: 'xt-3', example: true, team_name: 'Denim Duo', img: 'pair-4' },
+  { id: 'xt-4', example: true, team_name: 'Kente Kids', img: 'pair-5' }, { id: 'xt-5', example: true, team_name: 'Main Characters', img: 'pair-6' }
+];
+export function teamSrc(t) { return t.example ? img(t.img) : publicUrl('fits', t.image_path); }
+
+// ---------- India time (Fit of the Day resets at midnight IST, Twin Fits weeks start Monday) ----------
+const istNow = () => new Date(Date.now() + 5.5 * 3600e3);
+export const istDate = () => istNow().toISOString().slice(0, 10);
+export const istWeek = () => { const d = istNow(); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return d.toISOString().slice(0, 10); };
+export const msToIstMidnight = () => 86400e3 - (istNow().getTime() % 86400e3);
+export const msToIstMonday = () => { const d = istNow(); const dow = (d.getUTCDay() + 6) % 7; return (7 - dow) * 86400e3 - (d.getTime() % 86400e3); };
+export const fmtLeft = (ms) => { const h = Math.floor(ms / 3600e3), m = Math.floor((ms % 3600e3) / 60e3); return h >= 24 ? `${Math.floor(h / 24)}d ${h % 24}h` : `${h}h ${m}m`; };
+
 // ---------- tiny DOM helpers ----------
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -129,19 +178,23 @@ export async function renderNav(mode = 'public', active = '') {
   const session = await getSession();
   const profile = session ? await getProfile() : null;
   const pub = [['index.html#how', 'How it works'], ['index.html#constellation', 'Constellation'], ['circles.html', 'Style Circles'], ['studio.html', 'Studio']];
-  const app = [['app.html', 'Home'], ['app.html#fitwall', 'Fit Wall'], ['rooms.html', 'Tribe rooms'], ['circles.html', 'Circles'], ['studio.html', 'Studio'], ['profile.html', 'Profile']];
+  const app = [['app.html', 'Home'], ['compete.html', 'Compete'], ['connect.html', 'Connect'], ['rooms.html', 'Tribe rooms'], ['circles.html', 'Circles'], ['studio.html', 'Studio'], ['profile.html', 'Profile']];
   const links = mode === 'app' && session ? app.slice() : pub.slice();
   if (profile && profile.is_admin) links.push(['admin.html', 'Admin']);
   const cta = session ? (mode === 'app' ? ['studio.html', 'Book a shoot'] : ['app.html', 'Open app']) : ['signup.html', 'Sign up'];
   const login = !session ? `<a href="signup.html?mode=login">Log in</a>` : '';
   host.className = 'nav';
+  // little dot on Connect when someone wants to connect with you
+  let asks = 0;
+  if (mode === 'app' && profile) { const r = await sb.from('connections').select('id', { count: 'exact', head: true }).eq('addressee', profile.id).eq('status', 'pending'); asks = r.count || 0; }
+  const label = (t) => t === 'Connect' && asks ? `Connect <span class="tag" style="background:var(--pink);padding:2px 7px;font-size:11px">${asks}</span>` : t;
   host.innerHTML = `<div class="wrap">
     <a class="logo" href="${session ? 'app.html' : 'index.html'}">fash<span>meet</span></a>
-    <nav class="nav-links" aria-label="Main">${links.map(([h, t]) => `<a href="${h}" class="${active === t ? 'active' : ''}">${t}</a>`).join('')}${login}<a class="btn sm" href="${cta[0]}">${cta[1]}</a></nav>
-    <div class="nav-mobile"><a class="btn sm" href="${cta[0]}">${cta[1]}</a>
+    <nav class="nav-links" aria-label="Main">${links.map(([h, t]) => `<a href="${h}" class="${active === t ? 'active' : ''}">${label(t)}</a>`).join('')}${login}<a class="btn sm" href="${cta[0]}">${cta[1]}</a></nav>
+    <div class="nav-mobile">${asks ? `<a href="connect.html" class="tag" style="background:var(--pink);text-decoration:none" aria-label="${asks} connect requests">${asks}</a>` : ''}<a class="btn sm" href="${cta[0]}">${cta[1]}</a>
       <button class="icon-btn" id="menuBtn" aria-label="Menu" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="${ICON_MENU}"/></svg></button></div>
   </div>
-  <div class="menu-panel hidden" id="menuPanel">${links.map(([h, t]) => `<a href="${h}">${t}</a>`).join('')}${!session ? '<a href="signup.html?mode=login">Log in</a>' : '<a href="#" id="logoutLink">Log out</a>'}</div>`;
+  <div class="menu-panel hidden" id="menuPanel">${links.map(([h, t]) => `<a href="${h}">${label(t)}</a>`).join('')}${!session ? '<a href="signup.html?mode=login">Log in</a>' : '<a href="#" id="logoutLink">Log out</a>'}</div>`;
   const btn = $('#menuBtn'), panel = $('#menuPanel');
   btn.addEventListener('click', () => {
     const open = panel.classList.toggle('hidden') === false;

@@ -1,4 +1,4 @@
-import { sb, TRIBES, tribe, $, esc, renderNav, requireMember, toast, friendlyError, publicUrl, avatarSrc, similarity, processImage, uploadPhoto, piecesHtml, report, logout, fmtDate } from './core.js';
+import { istWeek, sb, TRIBES, tribe, $, esc, renderNav, requireMember, toast, friendlyError, publicUrl, avatarSrc, similarity, processImage, uploadPhoto, piecesHtml, report, logout, fmtDate } from './core.js';
 
 let me;
 
@@ -15,10 +15,40 @@ async function start() {
   let q = sb.from('posts').select('id, image_path, tribe, caption, pieces, is_studio, status, created_at').eq('user_id', p.id).neq('status', 'rejected').order('created_at', { ascending: false }).limit(40);
   if (!own) q = q.eq('status', 'approved');
   const { data: posts } = await q;
-  render(p, own, posts || []);
+  // game badges: Fit of the Day crowns, Twin Fits, Campus MVP, and your connection with them
+  const [wins, mvp, twinsIn, champ, conn] = await Promise.all([
+    sb.rpc('fotd_wins', { uid: p.id }).then((r) => r.data || 0),
+    sb.rpc('campus_mvp', { uid: p.id }).then((r) => !!r.data),
+    sb.from('twin_entries').select('id', { count: 'exact', head: true }).eq('user_id', p.id).eq('status', 'approved').then((r) => r.count || 0),
+    lastWeekChamp(p.id),
+    own ? null : sb.from('connections').select('id, status, requester').or(`and(requester.eq.${me.id},addressee.eq.${p.id}),and(requester.eq.${p.id},addressee.eq.${me.id})`).maybeSingle().then((r) => r.data)
+  ]);
+  render(p, own, posts || [], { wins, mvp, twinsIn, champ, conn });
+}
+
+async function lastWeekChamp(uid) {
+  const d = new Date(istWeek() + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() - 7);
+  const { data } = await sb.rpc('twin_leaderboard', { wk: d.toISOString().slice(0, 10) });
+  const top = (data || []).sort((a, b) => b.wins - a.wins)[0];
+  if (!top || !+top.wins) return false;
+  const { data: e } = await sb.from('twin_entries').select('user_id').eq('id', top.entry_id).maybeSingle();
+  return !!e && e.user_id === uid;
+}
+// how many weeks in a row (up to this one or last) they've had a fit approved
+function weekStreak(posts) {
+  const wk = (d) => { const x = new Date(new Date(d).getTime() + 5.5 * 3600e3); x.setUTCDate(x.getUTCDate() - ((x.getUTCDay() + 6) % 7)); return x.toISOString().slice(0, 10); };
+  const weeks = new Set(posts.map((x) => wk(x.created_at)));
+  let cur = new Date(istWeek() + 'T00:00:00Z'), n = 0;
+  if (!weeks.has(cur.toISOString().slice(0, 10))) cur.setUTCDate(cur.getUTCDate() - 7);
+  while (weeks.has(cur.toISOString().slice(0, 10))) { n++; cur.setUTCDate(cur.getUTCDate() - 7); }
+  return n;
 }
 
 const ICONS = {
+  crown: 'M3 18L4 7l5 5 3-7 3 7 5-5 1 11z',
+  twins: 'M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2 20c0-3 3-5 6-5s6 2 6 5M10 20c0-3 3-5 6-5s6 2 6 5',
+  campus: 'M3 10l9-6 9 6M5 10v9h14v-9M9 19v-5h6v5',
+  streak: 'M13 2L4 14h7l-1 8 9-12h-7z',
   founding: 'M3 8l4 4 5-7 5 7 4-4-2 11H5z',
   fit: 'M4 8h16l-2 12H6zM9 8V6a3 3 0 0 1 6 0v2',
   regular: 'M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-4-1-6 1-9z',
@@ -26,7 +56,7 @@ const ICONS = {
   dna: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 12l3 3 5-6'
 };
 
-function render(p, own, posts) {
+function render(p, own, posts, g = {}) {
   const t = tribe(p.tribe);
   const dna = p.dna || {};
   const hasDna = Object.keys(dna).length > 0;
@@ -39,6 +69,12 @@ function render(p, own, posts) {
   if (approved.length >= 1) badges.push(['First fit', '#FF4F8B', ICONS.fit]);
   if (approved.length >= 5) badges.push(['Fit regular', '#C8F53A', ICONS.regular]);
   if (approved.some((x) => x.is_studio)) badges.push(['Shot by Studio', '#B8A1FF', ICONS.studio]);
+  if (g.wins) badges.push([g.wins > 1 ? `Fit of the Day ×${g.wins}` : 'Fit of the Day', '#FFB23F', ICONS.crown]);
+  if (g.champ) badges.push(['Twin Fits champ', '#FF4F8B', ICONS.twins]);
+  else if (g.twinsIn) badges.push(['Twin Fits finalist', '#FF4F8B', ICONS.twins]);
+  if (g.mvp) badges.push(['Campus MVP', '#3FE0C0', ICONS.campus]);
+  const streak = weekStreak(approved);
+  if (streak >= 2) badges.push([`${streak}-week streak`, '#C8F53A', ICONS.streak]);
   const pct = !own && hasDna && me.dna && Object.keys(me.dna).length ? similarity(me.dna, dna) : null;
 
   $('#page').innerHTML = `
@@ -48,11 +84,11 @@ function render(p, own, posts) {
       <div class="stack" style="gap:6px;flex:1;min-width:200px">
         <h1 class="h2" style="font-size:40px">${esc(p.display_name)}</h1>
         <div style="color:var(--muted)">@${esc(p.handle)}${p.city ? ' · ' + esc(p.city) : ''} · joined ${esc(fmtDate(p.created_at, { month: 'short', year: 'numeric' }))}</div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap">${p.tribe ? `<span class="tag" style="background:${t.color}">${t.name}</span>` : ''}${pct !== null ? `<span class="tag" style="background:transparent;border:1px solid var(--lime);color:var(--lime)">${pct}% same Style DNA as you</span>` : ''}</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">${p.tribe ? `<span class="tag" style="background:${t.color}">${t.name}</span>` : ''}${p.campus ? `<span class="tag" style="background:transparent;border:1px solid var(--teal);color:var(--teal)">Reps ${esc(p.campus)}</span>` : ''}${pct !== null ? `<span class="tag" style="background:transparent;border:1px solid var(--lime);color:var(--lime)">${pct}% same Style DNA as you</span>` : ''}</div>
       </div>
       <div style="display:flex;gap:10px;flex-wrap:wrap">
         ${own ? '<button class="btn" id="editBtn">Edit profile</button><a class="btn ghost" href="quiz.html">Retake quiz</a><button class="btn ghost" id="logoutBtn">Log out</button>'
-              : `<a class="btn" style="background:${t.color}" href="rooms.html?room=${p.tribe || 'street'}">Say hi in the ${esc(t.name)} room</a><button class="btn ghost" id="repBtn">Report</button>`}
+              : `${connBtn(p, g.conn, t)}<a class="btn ghost" href="rooms.html?room=${p.tribe || 'street'}">${esc(t.name)} room</a><button class="btn ghost" id="repBtn">Report</button>`}
       </div>
     </div>
 
@@ -77,7 +113,7 @@ function render(p, own, posts) {
       <div class="card pad stack grow" style="gap:12px">
         <div class="h3" style="font-size:22px">Badges</div>
         ${badges.length ? `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:12px;perspective:600px">${badges.map(([n, c, ic], i) => `<div class="stack" style="align-items:center;gap:6px;text-align:center"><div class="coin" style="background:${c};box-shadow:0 0 22px ${c}88,inset 0 -5px 0 rgba(0,0,0,.2);animation-delay:${i * .9}s"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#120A1C" stroke-width="2.2" aria-hidden="true"><path d="${ic}"/></svg></div><div style="font-size:12px;font-weight:600">${esc(n)}</div></div>`).join('')}</div>`
-                        : '<p class="small" style="margin:0">Badges unlock as you post fits and join Circles.</p>'}
+                        : '<p class="small" style="margin:0">Badges unlock as you post fits, win Fit of the Day, battle in Twin Fits and rep your campus.</p>'}
       </div>
     </div>
   </section>`;
@@ -98,12 +134,20 @@ function render(p, own, posts) {
       const { error } = await sb.from('posts').delete().eq('id', x.id);
       if (error) { toast(friendlyError(error), true); return; }
       await sb.storage.from('fits').remove([x.image_path]);
-      posts.splice(+d.dataset.del, 1); toast('Deleted.'); render(p, own, posts);
+      posts.splice(+d.dataset.del, 1); toast("Deleted."); render(p, own, posts, g);
     };
     show(0);
   }
   if (own) { $('#editBtn').onclick = () => openEdit(p); $('#logoutBtn').onclick = logout; }
   else $('#repBtn').onclick = () => report('profile', p.id);
+}
+
+function connBtn(p, c, t) {
+  const href = `connect.html?with=${encodeURIComponent(p.handle)}`;
+  if (c && c.status === 'accepted') return `<a class="btn" style="background:${t.color}" href="${href}">Message</a>`;
+  if (c && c.requester === me.id) return `<a class="btn ghost" href="${href}">Request sent</a>`;
+  if (c && c.status === 'pending') return `<a class="btn pink" href="${href}">Accept request</a>`;
+  return `<a class="btn" style="background:${t.color}" href="${href}">Connect</a>`;
 }
 
 function openEdit(p) {
@@ -114,7 +158,8 @@ function openEdit(p) {
     <label class="check" style="align-items:center;font-weight:600"><img id="av" class="avatar" src="${esc(avatarSrc(p))}" alt="" style="width:72px;height:72px;border:3px solid var(--pink)"><span>Change photo</span><input type="file" accept="image/*" id="photo" class="sr-only"></label>
     <label class="field">Display name<input class="input" name="name" required maxlength="30" value="${esc(p.display_name)}"></label>
     <label class="field">Username<input class="input" name="handle" required minlength="3" maxlength="24" value="${esc(p.handle)}"></label>
-    <label class="field">City or campus<input class="input" name="city" maxlength="60" value="${esc(p.city || '')}"></label>
+    <label class="field">City<input class="input" name="city" maxlength="60" value="${esc(p.city || '')}"></label>
+    <label class="field">Campus you rep (Campus vs Campus)<input class="input" name="campus" maxlength="60" value="${esc(p.campus || '')}"></label>
     <label class="field">Main tribe<select class="input" name="tribe">${TRIBES.map((t) => `<option value="${t.id}" ${t.id === p.tribe ? 'selected' : ''}>${t.name}</option>`).join('')}</select></label>
     <div class="error" id="err" hidden></div>
     <button class="btn lg" id="go" type="submit">Save</button>
@@ -129,7 +174,7 @@ function openEdit(p) {
   m.onclick = (e) => { if (e.target === m || e.target.closest('[data-close]')) m.classList.add('hidden'); };
   $('#ef').onsubmit = async (e) => {
     e.preventDefault(); const d = new FormData(e.target), btn = $('#go'); btn.disabled = true;
-    const patch = { display_name: d.get('name').trim(), handle: d.get('handle').toLowerCase().replace(/[^a-z0-9._]/g, ''), city: d.get('city').trim() || null, tribe: d.get('tribe') };
+    const patch = { display_name: d.get('name').trim(), handle: d.get('handle').toLowerCase().replace(/[^a-z0-9._]/g, ''), city: d.get('city').trim() || null, campus: d.get('campus').trim() || null, tribe: d.get('tribe') };
     if (avatar) patch.avatar_url = avatar;
     const { error } = await sb.from('profiles').update(patch).eq('id', p.id);
     btn.disabled = false;

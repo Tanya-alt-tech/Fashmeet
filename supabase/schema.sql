@@ -345,6 +345,11 @@ drop policy if exists fm_delete_own on storage.objects;
 create policy fm_delete_own on storage.objects for delete to authenticated
   using (bucket_id in ('avatars','fits') and ((storage.foldername(name))[1] = auth.uid()::text or public.is_admin(auth.uid())));
 
+-- ---------- LOCK DOWN INTERNAL HELPERS -----------------------------
+revoke execute on function public.profiles_guard(), public.handle_new_user(), public.posts_guard(), public.rsvp_guard(), public.bookings_guard() from public, anon, authenticated;
+revoke execute on function public.is_admin(uuid), public.can_post(uuid) from public, anon;
+grant execute on function public.is_admin(uuid), public.can_post(uuid) to authenticated;
+
 -- =====================================================================
 -- AFTER you sign up on your own site, make yourself admin:
 --   update public.profiles set is_admin = true where handle = 'your.handle';
