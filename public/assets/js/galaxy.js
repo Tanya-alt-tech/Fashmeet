@@ -1,6 +1,6 @@
 // Home: "Your galaxy". A live 3D constellation of real members and their fits, clustered by tribe.
 // Every glowing dot with a face is a real member. Your style twins orbit brighter, and you're in there too.
-import { sb, TRIBES, tribe, EXAMPLE_FITS, $, esc, isMobile, fitSrc, avatarSrc, similarity, topTribe, piecesHtml } from './core.js';
+import { sb, TRIBES, tribe, EXAMPLE_FITS, $, esc, isMobile, fitSrc, avatarSrc, similarity, topTribe, piecesHtml, attachOrbit } from './core.js';
 
 const FIT_COLS = 'id, user_id, image_path, tribe, caption, pieces, campus, created_at, author:profiles!posts_user_id_fkey(handle, display_name, avatar_url, tribe)';
 let seed = 7;
@@ -45,7 +45,7 @@ export async function mountGalaxy(me) {
     // every real member is a little face-star (twins get their own big orbs below)
     members.filter((p) => !twinIds.has(p.id)).slice(0, mob ? 8 : 16).forEach((p) => {
       const id = 'p-' + p.id; items[id] = { person: p };
-      g += `<button class="pstar" data-k="${k}" data-open="${id}" aria-label="${esc(p.display_name)}" style="border-color:${t.color};box-shadow:0 0 12px ${t.color};transform:${pos(cx + (rnd() - .5) * 170, cy + (rnd() - .5) * 190, cz + (rnd() - .5) * 170)}"><img src="${esc(avatarSrc(p))}" alt="" loading="lazy" draggable="false"></button>`;
+      g += `<button class="pstar" data-k="${k}" data-open="${id}" aria-label="${esc(p.display_name)}" style="border-color:${t.color};${mob ? '' : `box-shadow:0 0 12px ${t.color};`}transform:${pos(cx + (rnd() - .5) * 170, cy + (rnd() - .5) * 190, cz + (rnd() - .5) * 170)}"><img src="${esc(avatarSrc(p))}" alt="" loading="lazy" draggable="false"></button>`;
     });
     // fits orbiting the cluster: real ones first, examples fill the gaps
     const mine = fits.filter((f) => f.tribe === t.id).slice(0, mob ? 5 : 8);
@@ -54,7 +54,7 @@ export async function mountGalaxy(me) {
     show.forEach((f, j) => {
       const ang = (j / show.length) * Math.PI * 2 + rnd(), r = 85 + rnd() * 30;
       const id = 'f-' + f.id; items[id] = { fit: f };
-      g += `<button class="floater off" data-k="${k}" data-open="${id}" aria-label="View a ${t.name} fit" style="border:2px solid ${t.color};box-shadow:0 0 24px ${t.color};transform:${pos(cx + Math.cos(ang) * r, cy + (rnd() - .5) * 90, cz + Math.sin(ang) * r)}"><img src="${esc(fitSrc(f))}" alt="" loading="lazy" draggable="false">${f.example ? '' : '<span class="live"></span>'}</button>`;
+      g += `<button class="floater off" data-k="${k}" data-open="${id}" aria-label="View a ${t.name} fit" style="border:2px solid ${t.color};box-shadow:0 0 ${mob ? 8 : 24}px ${t.color};transform:${pos(cx + Math.cos(ang) * r, cy + (rnd() - .5) * 90, cz + Math.sin(ang) * r)}"><img src="${esc(fitSrc(f))}" alt="" loading="lazy" draggable="false">${f.example ? '' : '<span class="live"></span>'}</button>`;
     });
     // you
     if (myTribe === t.id) {
@@ -64,7 +64,7 @@ export async function mountGalaxy(me) {
     // your style twins
     twins.filter((p) => p.tribe === t.id).forEach((p) => {
       const id = 'p-' + p.id; items[id] = { person: p };
-      g += `<button class="orb" data-k="${k}" data-open="${id}" aria-label="${esc(p.display_name)}, ${p.pct}% style twin" style="border-color:${t.color};box-shadow:0 0 0 4px ${t.color}44,0 0 34px ${t.color};transform:${pos(cx + (rnd() - .5) * 150, cy + (rnd() - .5) * 140, cz + (rnd() - .5) * 150)}"><img src="${esc(avatarSrc(p))}" alt="" loading="lazy" draggable="false"><span class="orb-tag" style="background:${t.color}">${p.pct}%</span></button>`;
+      g += `<button class="orb" data-k="${k}" data-open="${id}" aria-label="${esc(p.display_name)}, ${p.pct}% style twin" style="border-color:${t.color};color:${t.color};box-shadow:0 0 0 4px ${t.color}44,0 0 ${mob ? 14 : 34}px ${t.color};transform:${pos(cx + (rnd() - .5) * 150, cy + (rnd() - .5) * 140, cz + (rnd() - .5) * 150)}"><img src="${esc(avatarSrc(p))}" alt="" loading="lazy" draggable="false"><span class="orb-tag" style="background:${t.color}">${p.pct}%</span></button>`;
     });
     g += `<button class="gal-label" data-k="${k}" style="color:${t.color};transform:${pos(cx - 70, cy - 150, cz)}">${t.name} <span style="opacity:.7">· ${count}</span></button>`;
   });
@@ -80,45 +80,35 @@ export async function mountGalaxy(me) {
   $('#galChips').innerHTML = TRIBES.map((t, k) => `<button class="chip" data-k="${k}" style="color:${t.color}">${t.name}</button>`).join('');
 
   // camera
-  let zoom = 0, rx = 0, ry = 0, sel = Math.max(0, TRIBES.findIndex((t) => t.id === myTribe));
+  const st = { zoom: 0, rx: 0, ry: 0 };
+  let sel = Math.max(0, TRIBES.findIndex((t) => t.id === myTribe)), shownKey = '';
   const kScale = () => (isMobile() ? Math.max(.55, Math.min(1, (window.innerWidth - 30) / 560)) : 1);
   const clamp = (z) => Math.max(0, Math.min(1, z));
-  function applyCam() { cam.style.transform = `scale(${kScale()}) translateZ(${Math.round(zoom * 470)}px) rotateX(${rx.toFixed(1)}deg) rotateY(${ry.toFixed(1)}deg)`; $('#hzSlide').value = Math.round(zoom * 100); showFloaters(); }
-  function showFloaters() { spin.querySelectorAll('.floater').forEach((f) => f.classList.toggle('off', !(+f.dataset.k === sel || zoom > .35))); }
+  const slide = $('#hzSlide');
+  function applyCam() { cam.style.transform = `scale(${kScale()}) translateZ(${Math.round(st.zoom * 470)}px) rotateX(${st.rx.toFixed(1)}deg) rotateY(${st.ry.toFixed(1)}deg)`; slide.value = Math.round(st.zoom * 100); showFloaters(); }
+  function showFloaters() {
+    const key = sel + ':' + (st.zoom > .35); if (key === shownKey) return; shownKey = key; // only touch the page when something actually changes
+    spin.querySelectorAll('.floater').forEach((f) => f.classList.toggle('off', !(+f.dataset.k === sel || st.zoom > .35)));
+  }
   function highlight(k) {
     sel = k; const t = TRIBES[k];
     $('#galNow').textContent = t.name; $('#galNow').style.color = t.color;
-    spin.querySelectorAll('.star').forEach((s) => { const on = +s.dataset.k === k, sz = +s.dataset.s; s.style.opacity = on ? 1 : .5; s.style.boxShadow = `0 0 ${on ? (mob ? 6 + sz : 10 + sz * 3) : 3 + sz}px ${TRIBES[+s.dataset.k].color}`; });
+    spin.querySelectorAll('.star').forEach((s) => { const on = +s.dataset.k === k, sz = +s.dataset.s; s.style.opacity = on ? 1 : .5; s.style.boxShadow = mob ? 'none' : `0 0 ${on ? 10 + sz * 3 : 3 + sz}px ${TRIBES[+s.dataset.k].color}`; });
     spin.querySelectorAll('.halo').forEach((h) => { h.style.opacity = +h.dataset.k === k ? 1 : .45; });
     spin.querySelectorAll('.gal-label, .pstar').forEach((l) => { l.style.opacity = +l.dataset.k === k ? 1 : .55; });
     [...$('#galChips').children].forEach((c, i) => { const on = i === k; c.classList.toggle('on', on); c.style.background = on ? TRIBES[i].color : 'transparent'; });
     showFloaters();
   }
-  $('#hzIn').onclick = () => { zoom = clamp(zoom + .2); applyCam(); };
-  $('#hzOut').onclick = () => { zoom = clamp(zoom - .2); applyCam(); };
-  $('#hzSlide').oninput = (e) => { zoom = clamp(e.target.value / 100); applyCam(); };
-  $('#hzReset').onclick = () => { zoom = 0; rx = 0; ry = 0; applyCam(); };
-  $('#galChips').onclick = (e) => { const c = e.target.closest('[data-k]'); if (c) { highlight(+c.dataset.k); zoom = Math.max(zoom, .5); applyCam(); } };
-  gal.addEventListener('wheel', (e) => { if (!e.ctrlKey) return; e.preventDefault(); zoom = clamp(zoom - e.deltaY * .004); applyCam(); }, { passive: false });
-  const ptrs = new Map(); let pinch0 = 0, z0 = 0, raf = 0;
-  gal.addEventListener('pointerdown', (e) => {
-    if (e.target.closest('button, input')) return;
-    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); z0 = zoom; }
-  });
-  gal.addEventListener('pointermove', (e) => {
-    const p = ptrs.get(e.pointerId); if (!p) return;
-    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; zoom = clamp(z0 + (Math.hypot(a.x - b.x, a.y - b.y) - pinch0) / 300); }
-    else { ry += (e.clientX - p.x) * .35; rx = Math.max(-35, Math.min(35, rx - (e.clientY - p.y) * .25)); spin.style.animationPlayState = 'paused'; }
-    if (!raf) raf = requestAnimationFrame(() => { raf = 0; applyCam(); });
-  });
-  const up = (e) => { ptrs.delete(e.pointerId); if (!ptrs.size) spin.style.animationPlayState = ''; };
-  ['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => gal.addEventListener(ev, up));
+  $('#hzIn').onclick = () => { st.zoom = clamp(st.zoom + .2); applyCam(); };
+  $('#hzOut').onclick = () => { st.zoom = clamp(st.zoom - .2); applyCam(); };
+  slide.oninput = (e) => { st.zoom = clamp(e.target.value / 100); applyCam(); };
+  $('#hzReset').onclick = () => { st.zoom = 0; st.rx = 0; st.ry = 0; applyCam(); };
+  $('#galChips').onclick = (e) => { const c = e.target.closest('[data-k]'); if (c) { highlight(+c.dataset.k); st.zoom = Math.max(st.zoom, .5); applyCam(); } };
+  attachOrbit(gal, spin, st, applyCam);
 
   spin.onclick = (e) => {
     const l = e.target.closest('.gal-label');
-    if (l) { highlight(+l.dataset.k); zoom = Math.max(zoom, .6); applyCam(); return; }
+    if (l) { highlight(+l.dataset.k); st.zoom = Math.max(st.zoom, .6); applyCam(); return; }
     const o = e.target.closest('[data-open]');
     if (o && items[o.dataset.open]) open(items[o.dataset.open]);
   };

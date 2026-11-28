@@ -1,4 +1,4 @@
-import { sb, TRIBES, tribe, EXAMPLE_FITS, $, esc, img, isMobile, renderNav, fmtDate, piecesHtml, getSession } from './core.js';
+import { sb, TRIBES, tribe, EXAMPLE_FITS, $, esc, img, isMobile, renderNav, fmtDate, piecesHtml, getSession, attachOrbit } from './core.js';
 
 renderNav('public');
 
@@ -124,51 +124,38 @@ TRIBES.forEach((t, k) => {
   }
   galaxy += `<button class="gal-label" data-k="${k}" style="color:${t.color};transform:translate3d(${(cx - 60).toFixed(0)}px,${(cy - 130).toFixed(0)}px,${cz.toFixed(0)}px)">${t.name}</button>`;
   [[-70, 10, 20], [0, -40, -30], [70, 20, 10]].forEach(([dx, dy, dz], j) => {
-    galaxy += `<button class="floater off" data-k="${k}" data-j="${j}" aria-label="View a ${t.name} fit" style="border:2px solid ${t.color};box-shadow:0 0 24px ${t.color};transform:translate3d(${(cx + dx).toFixed(0)}px,${(cy + dy).toFixed(0)}px,${(cz + dz).toFixed(0)}px)"><img src="${img(FLOAT_IMGS[t.id][j])}" alt="" loading="lazy" draggable="false"></button>`;
+    galaxy += `<button class="floater off" data-k="${k}" data-j="${j}" aria-label="View a ${t.name} fit" style="border:2px solid ${t.color};box-shadow:0 0 ${mob ? 8 : 24}px ${t.color};transform:translate3d(${(cx + dx).toFixed(0)}px,${(cy + dy).toFixed(0)}px,${(cz + dz).toFixed(0)}px)"><img src="${img(FLOAT_IMGS[t.id][j])}" alt="" loading="lazy" draggable="false"></button>`;
   });
 });
 cam.insertAdjacentHTML('afterbegin', html + dust);
 spin.innerHTML = galaxy + '<div style="position:absolute;width:22px;height:22px;margin:-11px;border-radius:50%;background:#F3E7D3;box-shadow:0 0 0 8px rgba(243,231,211,.15),0 0 40px #F3E7D3"></div>';
 
-let zoom = 0, rx = 0, ry = 0, galSel = 0;
+const st = { zoom: 0, rx: 0, ry: 0 }; let galSel = 0, shownKey = '';
 const kScale = () => (isMobile() ? Math.max(.55, Math.min(1, (window.innerWidth - 30) / 560)) : 1);
-function applyCam() { cam.style.transform = `scale(${kScale()}) translateZ(${Math.round(zoom * 470)}px) rotateX(${rx.toFixed(1)}deg) rotateY(${ry.toFixed(1)}deg)`; $('#zSlide').value = Math.round(zoom * 100); showFloaters(); }
-function showFloaters() { spin.querySelectorAll('.floater').forEach((f) => f.classList.toggle('off', !(+f.dataset.k === galSel || zoom > .35))); }
+function applyCam() { cam.style.transform = `scale(${kScale()}) translateZ(${Math.round(st.zoom * 470)}px) rotateX(${st.rx.toFixed(1)}deg) rotateY(${st.ry.toFixed(1)}deg)`; $('#zSlide').value = Math.round(st.zoom * 100); showFloaters(); }
+function showFloaters() {
+  const key = galSel + ':' + (st.zoom > .35); if (key === shownKey) return; shownKey = key;
+  spin.querySelectorAll('.floater').forEach((f) => f.classList.toggle('off', !(+f.dataset.k === galSel || st.zoom > .35)));
+}
 function galaxyHighlight(k) {
   galSel = k;
   const t = TRIBES[k];
   $('#galTribe').textContent = t.name; $('#galTribe').style.color = t.color;
-  spin.querySelectorAll('.star').forEach((s) => { const on = +s.dataset.k === k, sz = +s.dataset.s; s.style.opacity = on ? 1 : .5; s.style.boxShadow = `0 0 ${on ? (mob ? 6 + sz : 10 + sz * 3) : 3 + sz}px ${TRIBES[+s.dataset.k].color}`; });
+  spin.querySelectorAll('.star').forEach((s) => { const on = +s.dataset.k === k, sz = +s.dataset.s; s.style.opacity = on ? 1 : .5; s.style.boxShadow = mob ? 'none' : `0 0 ${on ? 10 + sz * 3 : 3 + sz}px ${TRIBES[+s.dataset.k].color}`; });
   spin.querySelectorAll('.halo').forEach((h) => { h.style.opacity = +h.dataset.k === k ? 1 : .45; });
   spin.querySelectorAll('.gal-label').forEach((l) => { l.style.opacity = +l.dataset.k === k ? 1 : .6; });
   showFloaters();
 }
 const clamp = (z) => Math.max(0, Math.min(1, z));
-$('#zIn').onclick = () => { zoom = clamp(zoom + .2); applyCam(); };
-$('#zOut').onclick = () => { zoom = clamp(zoom - .2); applyCam(); };
-$('#zSlide').oninput = (e) => { zoom = clamp(e.target.value / 100); applyCam(); };
-$('#zReset').onclick = () => { zoom = 0; rx = 0; ry = 0; applyCam(); };
-gal.addEventListener('wheel', (e) => { if (!e.ctrlKey) return; e.preventDefault(); zoom = clamp(zoom - e.deltaY * .004); applyCam(); }, { passive: false });
-
-const ptrs = new Map(); let pinch0 = 0, z0 = 0, raf = 0;
-gal.addEventListener('pointerdown', (e) => {
-  if (e.target.closest('button, input')) return;
-  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); z0 = zoom; }
-});
-gal.addEventListener('pointermove', (e) => {
-  const p = ptrs.get(e.pointerId); if (!p) return;
-  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; zoom = clamp(z0 + (Math.hypot(a.x - b.x, a.y - b.y) - pinch0) / 300); }
-  else { ry += (e.clientX - p.x) * .35; rx = Math.max(-35, Math.min(35, rx - (e.clientY - p.y) * .25)); spin.style.animationPlayState = 'paused'; }
-  if (!raf) raf = requestAnimationFrame(() => { raf = 0; applyCam(); });
-});
-const up = (e) => { ptrs.delete(e.pointerId); if (!ptrs.size) spin.style.animationPlayState = ''; };
-['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => gal.addEventListener(ev, up));
+$('#zIn').onclick = () => { st.zoom = clamp(st.zoom + .2); applyCam(); };
+$('#zOut').onclick = () => { st.zoom = clamp(st.zoom - .2); applyCam(); };
+$('#zSlide').oninput = (e) => { st.zoom = clamp(e.target.value / 100); applyCam(); };
+$('#zReset').onclick = () => { st.zoom = 0; st.rx = 0; st.ry = 0; applyCam(); };
+attachOrbit(gal, spin, st, applyCam);
 
 spin.addEventListener('click', (e) => {
   const l = e.target.closest('.gal-label');
-  if (l) { hold = true; setTribe(+l.dataset.k); zoom = Math.max(zoom, .6); applyCam(); return; }
+  if (l) { hold = true; setTribe(+l.dataset.k); st.zoom = Math.max(st.zoom, .6); applyCam(); return; }
   const f = e.target.closest('.floater');
   if (f) openFit(+f.dataset.k, +f.dataset.j);
 });

@@ -173,6 +173,40 @@ export async function report(type, id) {
 
 // ---------- navigation ----------
 const ICON_MENU = 'M4 7h16M4 12h16M4 17h16', ICON_X = 'M6 6l12 12M18 6L6 18';
+// ---------- smooth drag / pinch for the 3D galaxies ----------
+// st holds { zoom, rx, ry }. apply() redraws the camera. One finger turns, two fingers zoom.
+export function attachOrbit(el, spin, st, apply) {
+  const ptrs = new Map(); let pinch0 = 0, z0 = 0, raf = 0, pinching = false;
+  const clamp = (z) => Math.max(0, Math.min(1, z));
+  const frame = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; apply(); }); };
+  el.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('button, input')) return;
+    try { el.setPointerCapture(e.pointerId); } catch { /* old browsers */ }
+    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    el.classList.add('dragging'); spin.style.animationPlayState = 'paused';
+    if (ptrs.size === 2) { pinching = true; const [a, b] = [...ptrs.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y) || 1; z0 = st.zoom; }
+  });
+  el.addEventListener('pointermove', (e) => {
+    const p = ptrs.get(e.pointerId); if (!p) return;
+    const nx = e.clientX, ny = e.clientY;
+    if (pinching) {
+      ptrs.set(e.pointerId, { x: nx, y: ny });
+      if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; st.zoom = clamp(z0 + (Math.hypot(a.x - b.x, a.y - b.y) - pinch0) / 260); frame(); }
+      return; // after a pinch, ignore the leftover finger until everything lifts (stops the jump)
+    }
+    st.ry += (nx - p.x) * .32;
+    st.rx = Math.max(-35, Math.min(35, st.rx - (ny - p.y) * .22));
+    ptrs.set(e.pointerId, { x: nx, y: ny });
+    frame();
+  });
+  const up = (e) => {
+    if (!ptrs.delete(e.pointerId)) return;
+    if (!ptrs.size) { pinching = false; el.classList.remove('dragging'); spin.style.animationPlayState = ''; }
+  };
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((ev) => el.addEventListener(ev, up));
+  el.addEventListener('wheel', (e) => { if (!e.ctrlKey) return; e.preventDefault(); st.zoom = clamp(st.zoom - e.deltaY * .004); frame(); }, { passive: false });
+}
+
 // ---------- install as an app (home screen) ----------
 let installEvt = null;
 const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
